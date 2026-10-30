@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.env
+.env.local
+e2e/.results/
+e2e/.fixtures/
+playwright-report/
