@@ -25,6 +25,7 @@ function encodeIcon(image: Rgba): string {
 
 function GameDataCard() {
   const meta = useLiveQuery(() => db.gamedata.get("meta"));
+  const hasPlanetData = useLiveQuery(async () => !!(await db.gamedata.get("planets")), [], true);
   const [status, setStatus] = useState<{ busy: boolean; text: string; error?: boolean } | null>(
     null,
   );
@@ -69,11 +70,11 @@ function GameDataCard() {
     <div className="card">
       <h3>1. Game data</h3>
       <p>
-        Weapon names, damage types and icons come from your Stellaris install. Browsers won't let a
-        website open folders under <code>C:\Program Files</code>, so{" "}
+        Names, weapon stats and icons, and what each planet deposit does, come from your Stellaris
+        install. Browsers won't let a website open folders under <code>C:\Program Files</code>, so{" "}
         <b>drag the Stellaris folder onto the box below</b> once (Steam → right-click Stellaris →
-        Manage → Browse local files). Only localisation, weapon templates and weapon icons are read,
-        and they stay in this browser. Repeat after a game update.
+        Manage → Browse local files). Only localisation, weapon templates, deposits, jobs and weapon
+        icons are read, and they stay in this browser. Repeat after a game update.
       </p>
       <div
         className={`dropzone ${over ? "over" : ""}`}
@@ -113,6 +114,11 @@ function GameDataCard() {
           ? `Loaded: Stellaris ${loaded.version} · ${loaded.locKeys.toLocaleString()} names · ${loaded.components} components · ${loaded.icons} icons · ${new Date(loaded.loadedAt).toLocaleString()}`
           : "Not loaded yet. Importing saves is disabled until it is."}
       </p>
+      {loaded && !hasPlanetData && (
+        <p className="notice">
+          Loaded before the Planets tool existed: drop the folder again to add deposits and jobs.
+        </p>
+      )}
     </div>
   );
 }
@@ -157,6 +163,7 @@ function SavesCard({ folder }: { folder: SavesFolder }) {
 
 function HistoryCard() {
   const count = useLiveQuery(() => db.battles.count()) ?? 0;
+  const snapshots = useLiveQuery(() => db.planets.count()) ?? 0;
   const [msg, setMsg] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -164,18 +171,18 @@ function HistoryCard() {
     const blob = new Blob([JSON.stringify(await exportBackup())], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `battle-debrief-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `stellaris-analyzer-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
 
   return (
     <div className="card">
-      <h3>Battle history</h3>
+      <h3>History</h3>
       <p>
-        {count} battle(s) stored in this browser (IndexedDB). They stay after the game deletes the
-        save, so the history outlives autosave rotation. Clearing site data for this page deletes
-        them; keep a backup.
+        {count} battle(s) and {snapshots} planet snapshot(s), plus your planet plans, stored in this
+        browser (IndexedDB). They stay after the game deletes the save, so the history outlives
+        autosave rotation. Clearing site data for this page deletes them; keep a backup.
       </p>
       <div className="row">
         <button type="button" onClick={() => void download()}>
@@ -189,7 +196,9 @@ function HistoryCard() {
           className="danger"
           onClick={() => {
             if (
-              window.confirm(`Delete all ${count} battles from this browser? This can't be undone.`)
+              window.confirm(
+                `Delete all ${count} battles, ${snapshots} planet snapshots and your plans from this browser? This can't be undone.`,
+              )
             ) {
               void clearHistory().then(() => setMsg("History cleared."));
             }
@@ -207,7 +216,10 @@ function HistoryCard() {
           const f = e.target.files?.[0];
           if (!f) return;
           try {
-            setMsg(`Merged ${await importBackup(JSON.parse(await f.text()))} battle(s).`);
+            const r = await importBackup(JSON.parse(await f.text()));
+            setMsg(
+              `Merged ${r.battles} battle(s), ${r.snapshots} planet snapshot(s), ${r.plans} plan(s).`,
+            );
           } catch (err) {
             setMsg(err instanceof Error ? err.message : String(err));
           }

@@ -1,6 +1,14 @@
 import { type ComponentInfo, parseComponentTemplates } from "./components";
 import { decodeDds, type Rgba } from "./dds";
 import { parseLocFile } from "./loc";
+import {
+  collectVariables,
+  type DepositInfo,
+  type PlanetGameData,
+  parseDeposits,
+  parseJobs,
+  parseResources,
+} from "./planets";
 import type { FileSource } from "./source";
 import { parseSprites, type SpriteInfo } from "./sprites";
 
@@ -19,6 +27,7 @@ export interface GameData {
   version: string;
   loc: Map<string, string>;
   components: Map<string, ComponentInfo>;
+  planets: PlanetGameData;
 }
 
 export interface GameDataWithIcons extends GameData {
@@ -68,6 +77,9 @@ export async function readGameData(
       parseComponentTemplates(await text(await source.read(path)), components);
   }
 
+  progress("Reading deposits and jobs…");
+  const planets = await readPlanetData(source);
+
   progress("Reading icons…");
   const sprites = new Map<string, SpriteInfo>();
   for (const path of await source.list("interface")) {
@@ -84,5 +96,26 @@ export async function readGameData(
     if (image) icons.set(name, image);
   }
 
-  return { version, loc, components, icons };
+  return { version, loc, components, planets, icons };
+}
+
+async function readTexts(source: FileSource, dir: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const path of await source.list(dir)) {
+    if (path.endsWith(".txt")) out.push(await text(await source.read(path)));
+  }
+  return out;
+}
+
+async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
+  const vars = new Map<string, number>();
+  for (const t of await readTexts(source, "common/scripted_variables")) collectVariables(t, vars);
+  const resources = (await readTexts(source, "common/strategic_resources")).flatMap(parseResources);
+  const keys = resources.map((r) => r.key);
+  const deposits = new Map<string, DepositInfo>();
+  for (const t of await readTexts(source, "common/deposits"))
+    parseDeposits(t, vars, keys, deposits);
+  const jobs = new Map<string, string>();
+  for (const t of await readTexts(source, "common/pop_jobs")) parseJobs(t, jobs);
+  return { deposits, jobs, resources };
 }

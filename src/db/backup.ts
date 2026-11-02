@@ -1,63 +1,73 @@
 import type { Playthrough, SaveRecord } from "@/domain/types";
 import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
-import { type DebriefDb, db as defaultDb } from "./schema";
+import type { PlanetPlan, PlanetSnapshot } from "@/features/planets/types";
+import { type DebriefDb, db as defaultDb, playthroughTables } from "./schema";
 
-/** Battle history as a portable file: to move browsers, keep a copy, or share a war with someone. */
+/**
+ * Everything imported and planned, as a portable file: to move browsers, keep a copy,
+ * or share a playthrough. Version 1 (battles only) still restores.
+ */
 export interface Backup {
-  app: "battle-debrief";
-  version: 1;
+  app: "stellaris-analyzer" | "battle-debrief";
+  version: 1 | 2;
   exportedAt: string;
   playthroughs: Playthrough[];
   battles: BattleRecord[];
   saves: SaveRecord[];
   power: PowerSnapshot[];
+  planets?: PlanetSnapshot[];
+  plans?: PlanetPlan[];
 }
 
 export async function exportBackup(database: DebriefDb = defaultDb): Promise<Backup> {
   return {
-    app: "battle-debrief",
-    version: 1,
+    app: "stellaris-analyzer",
+    version: 2,
     exportedAt: new Date().toISOString(),
     playthroughs: await database.playthroughs.toArray(),
     battles: await database.battles.toArray(),
     saves: await database.saves.toArray(),
     power: await database.power.toArray(),
+    planets: await database.planets.toArray(),
+    plans: await database.plans.toArray(),
   };
 }
 
-/** Merge a backup in; records with the same id are replaced. Returns how many battles it held. */
+const tables = (database: DebriefDb) => [
+  ...playthroughTables(database),
+  database.playthroughs,
+  database.saves,
+];
+
+/** Merge a backup in; records with the same id are replaced. Returns what it held. */
 export async function importBackup(
   data: unknown,
   database: DebriefDb = defaultDb,
-): Promise<number> {
+): Promise<{ battles: number; snapshots: number; plans: number }> {
   const b = data as Partial<Backup>;
-  if (b?.app !== "battle-debrief" || !Array.isArray(b.battles)) {
-    throw new Error("That file isn't a Battle Debrief backup.");
+  if (
+    (b?.app !== "stellaris-analyzer" && b?.app !== "battle-debrief") ||
+    !Array.isArray(b.battles)
+  ) {
+    throw new Error("That file isn't a Stellaris Analyzer (or Battle Debrief) backup.");
   }
-  await database.transaction(
-    "rw",
-    [database.playthroughs, database.battles, database.saves, database.power],
-    async () => {
-      await database.playthroughs.bulkPut(b.playthroughs ?? []);
-      await database.battles.bulkPut(b.battles ?? []);
-      await database.saves.bulkPut(b.saves ?? []);
-      await database.power.bulkPut(b.power ?? []);
-    },
-  );
-  return b.battles.length;
+  await database.transaction("rw", tables(database), async () => {
+    await database.playthroughs.bulkPut(b.playthroughs ?? []);
+    await database.battles.bulkPut(b.battles ?? []);
+    await database.saves.bulkPut(b.saves ?? []);
+    await database.power.bulkPut(b.power ?? []);
+    await database.planets.bulkPut(b.planets ?? []);
+    await database.plans.bulkPut(b.plans ?? []);
+  });
+  return {
+    battles: b.battles.length,
+    snapshots: b.planets?.length ?? 0,
+    plans: b.plans?.length ?? 0,
+  };
 }
 
 export async function clearHistory(database: DebriefDb = defaultDb): Promise<void> {
-  await database.transaction(
-    "rw",
-    [database.playthroughs, database.battles, database.saves, database.power],
-    async () => {
-      await Promise.all([
-        database.playthroughs.clear(),
-        database.battles.clear(),
-        database.saves.clear(),
-        database.power.clear(),
-      ]);
-    },
-  );
+  await database.transaction("rw", tables(database), async () => {
+    await Promise.all(tables(database).map((t) => t.clear()));
+  });
 }

@@ -1,0 +1,90 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { type GameData, readGameData } from "@/gamedata/load";
+import { readSaveText } from "@/parse/gamestate";
+import { extractSave } from "@/parse/save";
+import { exists, GAME_DIR, NodeSource, SAVE_DIR } from "@/test/nodeSource";
+
+/**
+ * The real pipeline against the local install and the newest save on disk.
+ * Skipped on machines without Stellaris (CI).
+ */
+function newestSave(): { path: string; folder: string } | null {
+  if (!exists(SAVE_DIR)) return null;
+  let best: { path: string; folder: string; mtime: number } | null = null;
+  for (const folder of readdirSync(SAVE_DIR)) {
+    const dir = join(SAVE_DIR, folder);
+    if (!statSync(dir).isDirectory()) continue;
+    for (const f of readdirSync(dir)) {
+      const mtime = statSync(join(dir, f)).mtimeMs;
+      if (f.endsWith(".sav") && (!best || mtime > best.mtime))
+        best = { path: join(dir, f), folder, mtime };
+    }
+  }
+  return best;
+}
+
+const save = newestSave();
+
+describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () => {
+  let game: GameData;
+
+  beforeAll(async () => {
+    game = await readGameData(new NodeSource(GAME_DIR));
+  });
+
+  it("reads deposits and jobs from the install", () => {
+    const d = game.planets.deposits;
+    expect(d.get("d_rich_mountain")?.districts.district_mining).toBe(3);
+    expect(d.get("d_ruined_district")?.maxDistricts).toBe(-1);
+    expect(d.get("d_dust_desert")?.boosts).toContain("volatile_motes");
+    expect(d.get("d_dust_desert")?.districts.district_generator).toBeGreaterThan(0);
+    expect(d.get("d_fuming_bog")?.boosts).toContain("exotic_gases");
+    expect(game.planets.jobs.get("foundry")).toBe("specialist");
+    expect(game.planets.resources.find((r) => r.key === "rare_crystals")?.category).toBe(
+      "strategic",
+    );
+  });
+
+  it("extracts every owned colony with names, pops, jobs, districts and deposits", () => {
+    const s = save as { path: string; folder: string };
+    const t0 = performance.now();
+    const text = readSaveText(readFileSync(s.path));
+    const planets = extractSave(text, { playthroughId: s.folder, saveName: "t", game }).planets;
+    const ms = performance.now() - t0;
+    console.log(`${s.path}: ${planets.planets.length} colonies, ${ms.toFixed(0)} ms (incl. unzip)`);
+    for (const p of planets.planets) {
+      const open = p.jobs.reduce((n, j) => n + j.max - j.filled, 0);
+      const idle = p.groups.reduce((n, g) => n + g.idle, 0);
+      const built = p.districts.reduce((n, d) => n + d.built, 0);
+      const sr = p.deposits.flatMap((d) => d.boosts.filter((b) => planets.resourceNames[b]));
+      console.log(
+        [
+          p.name.padEnd(18),
+          String(p.size).padStart(2),
+          p.designationName.padEnd(20),
+          `pops ${p.pops}`.padEnd(10),
+          `housing ${p.housingUsed}/${p.housing}`.padEnd(20),
+          `open ${open}`.padEnd(10),
+          `idle ${idle}`.padEnd(9),
+          `growth ${p.growth}`.padEnd(10),
+          `districts ${built}/${p.maxDistricts}`.padEnd(15),
+          `${p.sector ?? "-"}${p.sectorCapital ? "*" : ""}`.padEnd(16),
+          `gov ${p.governor ?? "-"}`.padEnd(24),
+          [...new Set(sr)].join(","),
+        ].join(" "),
+      );
+    }
+    const unity = planets.planets[0];
+    expect(planets.planets.length).toBeGreaterThan(0);
+    expect(unity?.name).not.toMatch(/^[A-Z0-9_]+$/);
+    expect(unity?.designationName).not.toMatch(/^col_/);
+    expect(unity?.groups.length).toBeGreaterThan(0);
+    expect(unity?.groups[0]?.species).not.toMatch(/^Species #/);
+    expect(unity?.jobs[0]?.name).not.toMatch(/^job_/);
+    expect(planets.planets.some((p) => p.sector)).toBe(true);
+    expect(planets.planets.some((p) => p.governor)).toBe(true);
+    expect(planets.planets.some((p) => p.districts.some((d) => d.cap))).toBe(true);
+  });
+});

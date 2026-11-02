@@ -17,4 +17,6 @@ export interface SaveRecord {
   gameDate: string;
   importedAt: number;
   battleIds: string[];
+  /** EXTRACT_VERSION of the import; older saves are re-read by "All new". */
+  extractVersion?: number;
 }

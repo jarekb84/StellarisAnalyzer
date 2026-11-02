@@ -1,5 +1,11 @@
 import { db } from "@/db/schema";
-import { PENDING_PLAYTHROUGH, type SaveInfo, type StoreResult, storeExtract } from "@/db/store";
+import {
+  EXTRACT_VERSION,
+  PENDING_PLAYTHROUGH,
+  type SaveInfo,
+  type StoreResult,
+  storeExtract,
+} from "@/db/store";
 import type { SaveFile } from "@/fs/saves";
 import type { SaveExtract } from "@/parse/save";
 import type { ParseRequest, ParseResponse } from "./protocol";
@@ -33,14 +39,18 @@ export interface ImportOutcome extends StoreResult {
   skipped: boolean;
 }
 
-/** Already imported and unchanged since: nothing new can be in it. */
+/** Already imported, unchanged since, and read by this version: nothing new can be in it. */
 export async function isImported(file: {
   playthroughId: string;
   fileName: string;
   lastModified: number;
 }) {
   const row = await db.saves.get(`${file.playthroughId}/${file.fileName}`);
-  return row !== undefined && row.lastModified === file.lastModified;
+  return (
+    row !== undefined &&
+    row.lastModified === file.lastModified &&
+    (row.extractVersion ?? 1) >= EXTRACT_VERSION
+  );
 }
 
 export async function importBlob(blob: Blob, info: SaveInfo): Promise<ImportOutcome> {
@@ -58,6 +68,7 @@ export async function importSaveFile(save: SaveFile, force = false): Promise<Imp
     return {
       playthroughId: save.playthroughId,
       gameDate: row?.gameDate ?? "",
+      planets: 0,
       newBattleIds: [],
       knownBattleIds: row?.battleIds ?? [],
       fileName: save.fileName,

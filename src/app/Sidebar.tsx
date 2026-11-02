@@ -12,11 +12,11 @@ type Status = { tone: "busy" | "ok" | "err"; text: string } | null;
 
 function summarize(o: ImportOutcome): string {
   if (o.skipped) return `${o.fileName} is already imported. Save again in-game, then import.`;
-  const total = o.newBattleIds.length + o.knownBattleIds.length;
-  if (!total)
-    return `${o.fileName} (${o.gameDate}): no battles on record. Stats last ~2 game months.`;
-  const known = o.knownBattleIds.length ? `, ${o.knownBattleIds.length} already known` : "";
-  return `${o.fileName} (${o.gameDate}): ${o.newBattleIds.length} new battle(s)${known}.`;
+  const parts = [`${o.planets} planet(s)`];
+  const known = o.knownBattleIds.length;
+  if (o.newBattleIds.length || known)
+    parts.push(`${o.newBattleIds.length} new battle(s)${known ? `, ${known} already known` : ""}`);
+  return `${o.fileName} (${o.gameDate}): ${parts.join(", ")}.`;
 }
 
 function summarizeMany(outcomes: ImportOutcome[]): string {

@@ -1,18 +1,14 @@
 /// <reference lib="webworker" />
 
 import { db } from "@/db/schema";
-import type { ComponentInfo } from "@/gamedata/components";
+import { emptyPlanetGameData } from "@/gamedata/planets";
 import { readSaveText } from "@/parse/gamestate";
-import { extractSave } from "@/parse/save";
+import { extractSave, type GameRefs } from "@/parse/save";
 import type { ParseRequest, ParseResponse } from "./protocol";
 
 /** Parses saves off the UI thread. Game data is read from IndexedDB once per load. */
 
-let game: {
-  loadedAt: number;
-  loc: Map<string, string>;
-  components: Map<string, ComponentInfo>;
-} | null = null;
+let game: (GameRefs & { loadedAt: number }) | null = null;
 
 async function gameData() {
   const meta = await db.gamedata.get("meta");
@@ -22,7 +18,14 @@ async function gameData() {
   const components = await db.gamedata.get("components");
   if (loc?.id !== "loc" || components?.id !== "components")
     throw new Error("Game data is incomplete. Load it again.");
-  game = { loadedAt: meta.loadedAt, loc: loc.entries, components: components.entries };
+  // Game data loaded before the planet tool existed has no planet row; reloading adds it.
+  const planets = await db.gamedata.get("planets");
+  game = {
+    loadedAt: meta.loadedAt,
+    loc: loc.entries,
+    components: components.entries,
+    planets: planets?.id === "planets" ? planets.data : emptyPlanetGameData(),
+  };
   return game;
 }
 
@@ -30,12 +33,12 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
   const { id, bytes, playthroughId, saveName } = e.data;
   let reply: ParseResponse;
   try {
-    const { loc, components } = await gameData();
+    const { loadedAt: _, ...refs } = await gameData();
     const text = readSaveText(new Uint8Array(bytes));
     reply = {
       id,
       ok: true,
-      result: extractSave(text, { playthroughId, saveName, game: { loc, components } }),
+      result: extractSave(text, { playthroughId, saveName, game: refs }),
     };
   } catch (err) {
     reply = { id, ok: false, error: err instanceof Error ? err.message : String(err) };

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { groupBattles } from "@/features/battles/grouping";
 import type { BattleRecord } from "@/features/battles/types";
+import { savePlan } from "@/features/planets/store";
+import type { PlanetRecord } from "@/features/planets/types";
 import type { SaveExtract } from "@/parse/save";
 import { DebriefDb } from "./schema";
 import { PENDING_PLAYTHROUGH, storeExtract } from "./store";
@@ -38,6 +40,7 @@ function battle(over: Partial<BattleRecord> & { id: string; playthroughId: strin
 const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
   battles: { records: battles, power: { "12": 340 } },
+  planets: { planets: [], resourceNames: {}, strategic: [] },
 });
 
 describe("storeExtract", () => {
@@ -102,6 +105,39 @@ describe("loose files", () => {
     expect(await database.battles.count()).toBe(1);
     expect((await database.saves.get("cwm_9/dropped.sav"))?.battleIds).toEqual(["cwm_9|z"]);
     expect(await database.power.where("playthroughId").equals("cwm_9").count()).toBe(2);
+  });
+});
+
+describe("planets", () => {
+  it("keeps one snapshot per save date, and moves snapshots and plans with an adopted playthrough", async () => {
+    database = fresh();
+    const withPlanet = (date: string): SaveExtract => ({
+      ...extract(date, []),
+      planets: {
+        planets: [{ planetId: "7", name: "Unity", pops: 4500 } as PlanetRecord],
+        resourceNames: {},
+        strategic: [],
+      },
+    });
+    const loose = await storeExtract(
+      withPlanet("2240.02.01"),
+      { playthroughId: null, fileName: "dropped.sav", lastModified: 1, size: 1 },
+      database,
+    );
+    expect(loose.planets).toBe(1);
+    await savePlan(loose.playthroughId, "7", { role: "unity", notes: "keep it" }, database);
+    await savePlan(loose.playthroughId, "7", { notes: "keep it growing" }, database);
+
+    await storeExtract(
+      withPlanet("2241.02.01"),
+      { playthroughId: "cwm_9", fileName: "autosave.sav", lastModified: 2, size: 1 },
+      database,
+    );
+    const snaps = await database.planets.where("playthroughId").equals("cwm_9").sortBy("gameDate");
+    expect(snaps.map((x) => x.id)).toEqual(["cwm_9|2240.02.01", "cwm_9|2241.02.01"]);
+    const plan = await database.plans.get("cwm_9|7");
+    expect(plan).toMatchObject({ playthroughId: "cwm_9", role: "unity", notes: "keep it growing" });
+    expect((await database.saves.get("cwm_9/autosave.sav"))?.extractVersion).toBeGreaterThan(1);
   });
 });
 

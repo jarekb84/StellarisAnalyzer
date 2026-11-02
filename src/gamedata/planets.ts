@@ -1,0 +1,139 @@
+/**
+ * What the planet tool needs from the install folder: what each deposit does, which
+ * stratum each job belongs to, and which resources exist (and which are strategic).
+ *
+ * A deposit's effects are modifier keys (`district_mining_max_add = 2`,
+ * `planet_farmers_exotic_gases_produces_add = @SR_LARGE`), read generically so new
+ * deposits from game updates are understood without code changes.
+ */
+import { PdxNode, type PdxValue, parse } from "@/parse/pdx";
+
+export interface DepositInfo {
+  /** deposit_cat_minerals, deposit_cat_blockers, deposit_cat_rare_resource, … */
+  category: string;
+  /** District type → how many more of it the planet can build (`district_mining`: 2). */
+  districts: Record<string, number>;
+  /** Change to the planet's total district slots (blockers: -1). */
+  maxDistricts: number;
+  /** Resources it yields or boosts: volatile_motes, unity, physics_research, … */
+  boosts: string[];
+  /** Jobs it adds. */
+  jobs: string[];
+}
+
+/** A resource from common/strategic_resources, with the game's category for it. */
+export interface ResourceInfo {
+  key: string;
+  /** basic, advanced, strategic, rare, other */
+  category: string;
+}
+
+export interface PlanetGameData {
+  deposits: Map<string, DepositInfo>;
+  /** Job type → stratum (`foundry` → `specialist`). */
+  jobs: Map<string, string>;
+  resources: ResourceInfo[];
+}
+
+export const emptyPlanetGameData = (): PlanetGameData => ({
+  deposits: new Map(),
+  jobs: new Map(),
+  resources: [],
+});
+
+export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";
+
+/** `@NAME = value` lines from common/scripted_variables or a file's own header. */
+export function collectVariables(text: string, into: Map<string, number>): void {
+  for (const [k, v] of parse(text).items()) {
+    if (k.startsWith("@") && typeof v === "string" && Number.isFinite(Number(v)))
+      into.set(k, Number(v));
+  }
+}
+
+const value = (v: string, vars: ReadonlyMap<string, number>) =>
+  v.startsWith("@") ? (vars.get(v) ?? 0) : Number(v) || 0;
+
+/** Every `key = scalar` anywhere inside a node, depth first. */
+function* scalars(node: PdxNode): Generator<[string, string]> {
+  for (const [k, v] of node.entries) {
+    if (v instanceof PdxNode) yield* scalars(v);
+    else if (k !== null) yield [k, v];
+  }
+}
+
+const DISTRICT_MAX = /^district_(\w+)_max_add$/;
+const JOB_ADD = /^job_(\w+)_add$/;
+
+function readDeposit(
+  block: PdxNode,
+  vars: ReadonlyMap<string, number>,
+  resources: readonly string[],
+): DepositInfo {
+  const info: DepositInfo = {
+    category: block.str("category") ?? "",
+    districts: {},
+    maxDistricts: 0,
+    boosts: [],
+    jobs: [],
+  };
+  const add = (list: string[], item: string) => {
+    if (!list.includes(item)) list.push(item);
+  };
+  const effects: PdxValue[] = [
+    ...block.all("planet_modifier"),
+    ...block.all("triggered_planet_modifier"),
+    ...block.all("station_modifier"),
+  ];
+  // Orbital deposits produce directly: `resources = { produces = { exotic_gases = 1 } }`.
+  for (const k of block.node("resources")?.node("produces")?.items() ?? [])
+    if (resources.includes(k[0])) add(info.boosts, k[0]);
+  for (const effect of effects) {
+    if (!(effect instanceof PdxNode)) continue;
+    for (const [k, v] of scalars(effect)) {
+      const district = DISTRICT_MAX.exec(k);
+      if (district) {
+        const type = `district_${district[1]}`;
+        info.districts[type] = (info.districts[type] ?? 0) + value(v, vars);
+      } else if (k === "planet_max_districts_add") {
+        info.maxDistricts += value(v, vars);
+      }
+      const job = JOB_ADD.exec(k);
+      if (job) add(info.jobs, job[1] as string);
+      // `planet_jobs_unity_produces_mult`, `planet_miners_rare_crystals_produces_add`, …
+      if (k.includes("_produces_"))
+        for (const r of resources) if (k.includes(`_${r}_produces_`)) add(info.boosts, r);
+    }
+  }
+  return info;
+}
+
+/** Collect every deposit from one common/deposits/*.txt file. */
+export function parseDeposits(
+  text: string,
+  globals: ReadonlyMap<string, number>,
+  resources: readonly string[],
+  into: Map<string, DepositInfo>,
+): void {
+  const vars = new Map(globals);
+  collectVariables(text, vars);
+  for (const [key, block] of parse(text).items()) {
+    if (block instanceof PdxNode && !key.startsWith("@"))
+      into.set(key, readDeposit(block, vars, resources));
+  }
+}
+
+/** Collect `job → category` from one common/pop_jobs/*.txt file. */
+export function parseJobs(text: string, into: Map<string, string>): void {
+  for (const [key, block] of parse(text).items()) {
+    if (block instanceof PdxNode) into.set(key, block.str("category") ?? "");
+  }
+}
+
+/** Every resource in common/strategic_resources (energy, alloys, volatile_motes, sr_zro, …). */
+export function parseResources(text: string): ResourceInfo[] {
+  return parse(text)
+    .items()
+    .filter((e): e is [string, PdxNode] => e[1] instanceof PdxNode)
+    .map(([key, b]) => ({ key, category: b.str("category") ?? "" }));
+}

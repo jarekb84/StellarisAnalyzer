@@ -1,0 +1,357 @@
+/* Planets tool. Colours come from the theme tokens in app/theme.css. */
+
+.planets-page h2,
+.planet-detail h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+.planet-detail h2 {
+  margin-top: 6px;
+}
+.notice {
+  border: 1px solid var(--warn);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--panel-2);
+}
+
+/* ---- headline tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tile,
+.trend-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.tile-value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+}
+.split > .card {
+  margin-bottom: 14px;
+}
+
+/* ---- cues */
+.cues ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cues li {
+  display: grid;
+  grid-template-columns: 76px minmax(90px, 140px) 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0 4px 8px;
+  border-left: 3px solid var(--line);
+}
+.cues li.sev-warn {
+  border-left-color: var(--bad);
+}
+.cues li.sev-act {
+  border-left-color: var(--warn);
+}
+.cues li.sev-info {
+  border-left-color: var(--accent);
+}
+.cues li .link {
+  text-align: left;
+}
+.sev {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 70px;
+}
+
+/* ---- tables */
+.controls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 6px 0 8px;
+}
+.modes.tabs {
+  flex: 0 1 520px;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+table.planets,
+table.mini {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.planets th,
+.planets td,
+.mini th,
+.mini td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.planets thead th,
+.mini thead th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+.planets .n,
+.mini .n {
+  text-align: right;
+  white-space: nowrap;
+}
+.planets tbody tr:not(.group-row):hover {
+  background: var(--hover);
+}
+.group-row td {
+  background: var(--panel-2);
+  padding-top: 10px;
+}
+.th-sort {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.planet-cell {
+  min-width: 170px;
+}
+.planets td.compact {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 150px;
+}
+.planet-detail .cues li {
+  grid-template-columns: 1fr;
+}
+.planet-cell .flag {
+  color: var(--warn);
+  margin-left: 4px;
+}
+
+/* ---- trend cells: value, sparkline, delta */
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.trend .num {
+  min-width: 42px;
+  text-align: right;
+}
+.spark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.spark-empty {
+  display: inline-block;
+}
+.spark-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.spark-hit {
+  fill: transparent;
+}
+.spark-hit:hover {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+}
+.spark-last {
+  fill: var(--accent);
+}
+.spark-range {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+  font-size: 11px;
+  color: var(--muted);
+}
+.delta {
+  font-size: 11px;
+  min-width: 36px;
+  text-align: left;
+}
+
+/* ---- meter: housing used */
+.meter-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meter {
+  display: inline-block;
+  width: 56px;
+  height: 6px;
+  border-radius: 3px;
+  background: #16343a;
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.meter.warning {
+  background: #3a3016;
+}
+.meter.warning > span {
+  background: var(--warn);
+}
+.meter.danger {
+  background: #3d1f1c;
+}
+.meter.danger > span {
+  background: var(--bad);
+}
+
+/* ---- badges and chips */
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge {
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 7px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--panel-2);
+}
+.badge.res-volatile_motes {
+  border-color: #b58b3a;
+}
+.badge.res-exotic_gases {
+  border-color: #4f9a5c;
+}
+.badge.res-rare_crystals {
+  border-color: #b066b8;
+}
+.chip.plain {
+  padding: 0 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chip.sev-warn {
+  border-color: var(--bad);
+}
+.chip.sev-act {
+  border-color: var(--warn);
+}
+.chip.sev-info {
+  border-color: var(--accent);
+}
+.chip.fit-strong {
+  border-color: var(--good);
+}
+.chip.fit-good {
+  border-color: var(--accent);
+}
+.cue-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* ---- plan */
+.plan-select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.plan-notes {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+  width: 100%;
+  min-width: 160px;
+  margin-top: 6px;
+}
+.balance .mini td,
+.balance .mini th {
+  padding: 3px 8px;
+}
+
+/* ---- detail */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.suggestions {
+  list-style: none;
+  padding: 0;
+}
+.reasons {
+  margin: 2px 0 8px;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 18px;
+}
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.planet-detail h4,
+.card h4 {
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-weight: 600;
+}

@@ -1,7 +1,8 @@
-import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { readGameData } from "../src/gamedata/load";
+import { readSaveText } from "../src/parse/gamestate";
 import { exists, GAME_DIR, NodeSource, SAVE_DIR } from "../src/test/nodeSource";
 
 /**
@@ -48,7 +49,23 @@ function playthroughSaves(): string[] {
     : [];
 }
 
-test("load game data, import saves, read a battle and a species", async ({ page }) => {
+/** Combat stats expire ~2 game months after a fight, so the newest saves may hold none. */
+function newestSaveWithBattles(): string | null {
+  const all = readdirSync(SAVE_DIR)
+    .map((f) => join(SAVE_DIR, f))
+    .filter((p) => statSync(p).isDirectory())
+    .flatMap((dir) =>
+      readdirSync(dir)
+        .filter((f) => f.endsWith(".sav"))
+        .map((f) => join(dir, f)),
+    )
+    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  return (
+    all.slice(0, 20).find((p) => readSaveText(readFileSync(p)).includes('"COMBAT_STATS"')) ?? null
+  );
+}
+
+test("load game data, import saves, read planets, a battle and a species", async ({ page }) => {
   test.skip(
     !exists(GAME_DIR) || playthroughSaves().length === 0,
     "needs Stellaris and saves on disk",
@@ -58,23 +75,44 @@ test("load game data, import saves, read a battle and a species", async ({ page 
 
   await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
   await page.locator('input[type="file"][webkitdirectory]').setInputFiles(FIXTURE);
-  await expect(page.getByText(/^Game data loaded: Stellaris v/)).toBeVisible({ timeout: 60_000 });
-  await page.screenshot({ path: join(SHOTS, "1-setup.png") });
+  await expect(page.getByRole("heading", { name: "No planets yet" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.screenshot({ path: join(SHOTS, "1-empty.png") });
 
   await page.locator('input[type="file"][accept=".sav"]').setInputFiles(playthroughSaves());
   await expect(page.locator(".status.ok")).toBeVisible({ timeout: 120_000 });
   console.log(await page.locator(".status").textContent());
 
-  // Import lands on the newest new battle.
+  // Planets: overview with trends, then each tab.
+  await expect(page.locator(".planets-page h2")).toContainText("Planets", { timeout: 10_000 });
+  await expect(page.locator("table.planets tbody tr").nth(1)).toBeVisible();
+  await expect(page.locator(".spark svg").first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, "2-planets.png") });
+  await page.getByRole("tab", { name: "Population" }).click();
+  await page.screenshot({ path: join(SHOTS, "3-population.png") });
+  await page.getByRole("tab", { name: "Land & resources" }).click();
+  await page.screenshot({ path: join(SHOTS, "4-land.png") });
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  await page.locator("select.plan-select").first().selectOption("unity");
+  await expect(page.locator(".balance")).toContainText("Unity");
+  await page.screenshot({ path: join(SHOTS, "5-plan.png") });
+
+  await page.locator(".planet-cell button").first().click();
+  await expect(page.locator(".planet-detail h2")).toBeVisible();
+  await expect(page.locator(".planet-detail select.plan-select")).toHaveValue("unity");
+  await page.screenshot({ path: join(SHOTS, "6-planet.png"), fullPage: true });
+
+  // Battles: import a save that still has one, open the newest battle, then a species.
+  await page.getByRole("tab", { name: "Battles" }).click();
+  const withBattles = newestSaveWithBattles();
+  test.skip(!withBattles, "no save on disk still holds combat stats");
+  await page.locator('input[type="file"][accept=".sav"]').setInputFiles(withBattles as string);
+  await expect(page.locator(".status.ok")).toContainText("new battle", { timeout: 60_000 });
   await expect(page.locator(".battle h2")).toContainText("Battle of", { timeout: 10_000 });
-  await expect(page.locator(".tree .group").first()).toBeVisible();
   await expect(page.locator(".weapons tbody tr").first()).toBeVisible();
   await expect(page.locator(".wicon").first()).toHaveAttribute("src", /^data:image\/png/);
-  await page.screenshot({ path: join(SHOTS, "2-battle.png"), fullPage: false });
-  await page.locator(".content").evaluate((el) => {
-    el.scrollTop = 900;
-  });
-  await page.screenshot({ path: join(SHOTS, "3-battle-weapons.png") });
+  await page.screenshot({ path: join(SHOTS, "7-battle.png"), fullPage: false });
 
   await page.getByRole("button", { name: "% of all damage" }).first().click();
   // Total column (4th damage cell) always has a value.
@@ -84,14 +122,8 @@ test("load game data, import saves, read a battle and a species", async ({ page 
 
   await page.locator(".group-name").first().click();
   await expect(page.locator(".battle h2")).toContainText("battle(s)");
-  await page.screenshot({ path: join(SHOTS, "4-species.png") });
-  await page.locator(".content").evaluate((el) => {
-    el.scrollTop = 1400;
-  });
-  await page.screenshot({ path: join(SHOTS, "4b-species-designs.png") });
-
+  await page.screenshot({ path: join(SHOTS, "8-species.png") });
   await page.getByRole("tab", { name: "War" }).click();
-  await page.screenshot({ path: join(SHOTS, "5-by-war.png") });
 
   // History survives a reload (IndexedDB), and the hash keeps the view.
   await page.reload();

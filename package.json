@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "node tools/check-size.mjs && npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
     "dexie": "^4.4.6",
