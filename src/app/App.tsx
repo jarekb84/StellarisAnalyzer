@@ -5,6 +5,7 @@ import { db } from "@/db/schema";
 import { useSavesFolder } from "@/fs/useSavesFolder";
 import { type ImportOutcome, importBlob } from "@/import/importer";
 import { FEATURES } from "./features";
+import { IconsProvider } from "./icons";
 import { useStoredState } from "./prefs";
 import { useRoute } from "./route";
 import { Setup } from "./Setup";
@@ -24,6 +25,7 @@ export function App() {
   const playthroughId =
     playthroughs.find((p) => p.id === storedPt)?.id ?? playthroughs[0]?.id ?? "";
   const [rawRoute, go] = useRoute();
+  const [collapsed, setCollapsed] = useStoredState<"yes" | "no">("sidebarCollapsed", "no");
   const feature = FEATURES.find((f) => f.id === rawRoute.feature);
   const route =
     feature || rawRoute.feature === "setup"
@@ -65,29 +67,48 @@ export function App() {
 
   const active = FEATURES.find((f) => f.id === route.feature);
   return (
-    <div className="layout" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-      <Sidebar
-        features={FEATURES}
-        playthroughs={playthroughs}
-        playthroughId={playthroughId}
-        setPlaythroughId={setPt}
-        route={route}
-        go={go}
-        folder={folder}
-        gameReady={gameReady}
-        onImported={onImported}
-      />
-      <main className="content">
-        {meta === undefined ? null : meta === null || route.feature === "setup" || !active ? (
-          <Setup folder={folder} />
+    <IconsProvider>
+      <div
+        className={`layout ${collapsed === "yes" ? "collapsed" : ""}`}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={onDrop}
+      >
+        {collapsed === "yes" ? (
+          <button
+            type="button"
+            className="expand"
+            title="Show the sidebar"
+            aria-label="Show the sidebar"
+            onClick={() => setCollapsed("no")}
+          >
+            »
+          </button>
         ) : (
-          <active.Main
+          <Sidebar
+            features={FEATURES}
+            playthroughs={playthroughs}
             playthroughId={playthroughId}
-            path={route.path}
-            go={(path) => go({ feature: active.id, path })}
+            setPlaythroughId={setPt}
+            route={route}
+            go={go}
+            folder={folder}
+            gameReady={gameReady}
+            onImported={onImported}
+            onCollapse={() => setCollapsed("yes")}
           />
         )}
-      </main>
-    </div>
+        <main className="content">
+          {meta === undefined ? null : meta === null || route.feature === "setup" || !active ? (
+            <Setup folder={folder} />
+          ) : (
+            <active.Main
+              playthroughId={playthroughId}
+              path={route.path}
+              go={(path) => go({ feature: active.id, path })}
+            />
+          )}
+        </main>
+      </div>
+    </IconsProvider>
   );
 }

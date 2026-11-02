@@ -1,6 +1,6 @@
 // The Battles tool: per-weapon debriefs of every fleet battle, grouped by species, empire, war…
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import type { Feature, FeatureProps } from "@/app/feature";
 import { db } from "@/db/schema";
 import type { ImportOutcome } from "@/import/importer";
@@ -8,7 +8,6 @@ import { BattleNav, useBattles } from "./BattleNav";
 import { BattleReport } from "./BattleReport";
 import { GroupReport } from "./GroupReport";
 import { groupBattles } from "./grouping";
-import { IconsContext } from "./icons";
 import { battlePath, parseBattlePath } from "./path";
 
 function Welcome() {
@@ -40,8 +39,6 @@ function Welcome() {
 function BattlesMain({ playthroughId, path, go }: FeatureProps) {
   const battles = useBattles(playthroughId);
   const view = parseBattlePath(path);
-  const iconRows = useLiveQuery(() => db.icons.toArray(), [], []);
-  const icons = useMemo(() => new Map(iconRows.map((r) => [r.sprite, r.dataUrl])), [iconRows]);
   const selected = useLiveQuery(
     () => (view.kind === "battle" ? db.battles.get(view.id) : undefined),
     [path],
@@ -66,7 +63,7 @@ function BattlesMain({ playthroughId, path, go }: FeatureProps) {
   ) : (
     <Welcome />
   );
-  return <IconsContext.Provider value={icons}>{body}</IconsContext.Provider>;
+  return body;
 }
 
 /** Land on the newest battle that wasn't known before, in whichever save it came from. */

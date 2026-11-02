@@ -126,6 +126,28 @@ code {
   padding: 16px 20px 60px;
   min-width: 0;
 }
+.layout.collapsed {
+  grid-template-columns: 28px 1fr;
+}
+.expand {
+  border: none;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--muted);
+  padding: 10px 0;
+  align-self: stretch;
+}
+.expand:hover:not(:disabled),
+.brand .collapse:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration: none;
+}
+.brand .collapse {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
 @media (max-width: 820px) {
   .layout {
     grid-template-columns: 1fr;

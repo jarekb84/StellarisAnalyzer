@@ -216,6 +216,7 @@ export function Sidebar(props: {
   folder: SavesFolder;
   gameReady: boolean;
   onImported: (o: ImportOutcome[]) => void;
+  onCollapse: () => void;
 }) {
   const { features, route, go } = props;
   const active = features.find((f) => f.id === route.feature);
@@ -224,13 +225,24 @@ export function Sidebar(props: {
     <aside className="sidebar">
       <div className="brand">
         <h1>Stellaris Analyzer</h1>
-        <button
-          type="button"
-          className={`link small ${route.feature === "setup" ? "on" : ""}`}
-          onClick={() => go({ feature: "setup", path: "" })}
-        >
-          Setup
-        </button>
+        <span className="row">
+          <button
+            type="button"
+            className={`link small ${route.feature === "setup" ? "on" : ""}`}
+            onClick={() => go({ feature: "setup", path: "" })}
+          >
+            Setup
+          </button>
+          <button
+            type="button"
+            className="link collapse"
+            title="Hide the sidebar"
+            aria-label="Hide the sidebar"
+            onClick={props.onCollapse}
+          >
+            «
+          </button>
+        </span>
       </div>
 
       {props.playthroughs.length > 0 && (

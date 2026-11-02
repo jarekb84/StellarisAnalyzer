@@ -1,7 +1,6 @@
-import { createContext, useContext } from "react";
+import { useContext } from "react";
+import { IconsContext } from "@/app/icons";
 import type { WeaponInfo } from "./types";
-
-export const IconsContext = createContext<ReadonlyMap<string, string>>(new Map());
 
 export function StatIcon({ sprite }: { sprite: string }) {
   const src = useContext(IconsContext).get(sprite);
