@@ -45,6 +45,61 @@ and after that the stats are gone from every later save.
 Names are rendered from the save's name blocks (`key`, `literal`, `variables`) through the game's
 English localisation. They're resolved at import time and stored with the battle.
 
+## Planets
+
+Since 4.0 a planet's economy lives in the top-level `colony` table, not on the planet. Pop groups and
+jobs say `planet=<id>`, but that id is the **colony's**.
+
+| Need                         | Where                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which colonies are ours      | `colony[id].carrier.reference` → `planets.planet[id].owner` = the player (`player[0].country`)                                                          |
+| Name, class, size, colonized | `planets.planet[id]`: `name` (name block), `planet_class`, `planet_size`, `colonize_date`                                                               |
+| Designation                  | `colony.designation` (`col_foundry` → "Forge World" via localisation)                                                                                   |
+| Pops, housing, stability…    | `colony.num_sapient_pops`, `total_housing`, `housing_usage`, `stability`, `crime`, `amenities`, `amenities_usage`                                       |
+| Pops by species and stratum  | `colony.pop_groups` → `pop_groups[id]`: `key.species`, `key.category` (ruler, specialist, worker, civilian, assimilation…), `size`, `habitability`      |
+| Jobs                         | `colony.pop_jobs` → `pop_jobs[id]`: `type`, `workforce`, `max_workforce`, and `pop_groups { pop_group amount }`                                         |
+| Growth last month            | `colony.last_month_growth_data.growth_and_size.growth`; by cause in its `current_month_growth_details` (key/value pairs: Growth, Assembly, Emigration…) |
+| Districts                    | `colony.districts` → `districts[id]`: `type`, `level` (how many are built), `zones` → `zones[id].type`                                                  |
+| Buildings                    | `colony.buildings_cache` → `buildings[id].type`                                                                                                         |
+| Deposits                     | `planet.deposits` → `deposit[id].type`                                                                                                                  |
+| Output                       | `colony.produces` (gross) and `colony.profits` (net of upkeep), per resource                                                                            |
+| System, sector               | `planet.coordinate.origin` → `galactic_object[id]`; the sector whose `systems` lists it (`sectors[id]`, `owner`, `local_capital` = a colony id)         |
+| Governors                    | `colony.governor` → `leaders[id].name.full_names`. The sector governor is the governor of the sector's `local_capital` colony.                          |
+| Robots and machines          | `species_db[id].class` = `ROBOT` / `MACHINE`                                                                                                            |
+
+### What the numbers mean
+
+- **Units.** Pops and jobs are in the planet view's units: a building's jobs come in hundreds.
+- **Placeholder jobs.** Jobs with `max_workforce=-1` aren't jobs: `civilian` and `*_unemployment`
+  hold idle pops; `assimilation` holds conquered pops being assimilated (they use no housing);
+  others hold purge, livestock and so on. Only the first kind counts as idle.
+- **Housing fill.** `housing_usage / total_housing`. Specialists and robots use half a housing each,
+  and assimilating pops none, so pops ÷ housing overstates how full a planet is (Bulb: 39% vs 7%).
+- **Open jobs.** `max_workforce − workforce`, summed over real jobs.
+- **Logistic growth.** The defines (`NPop`, `LOGISTIC_POP_GROWTH_*`) grow pops on a logistic curve
+  against a carrying capacity that isn't stored in the save. The app shows the actual monthly
+  change instead of guessing the curve.
+
+### From the install folder
+
+- **Deposits** (`common/deposits`): `planet_modifier` / `triggered_planet_modifier` keys say what a
+  deposit does. `district_<type>_max_add` caps rural districts, `planet_max_districts_add` changes
+  the slot count (blockers −1), `planet_<job>_<resource>_produces_add|mult` boosts a resource.
+  Values can be `@variables` from `common/scripted_variables` (e.g. `@DISTRICTS_FROM_SR_DEPOSITS = 3`).
+- **Strategic resources** are the `category = strategic | rare` entries of `common/strategic_resources`.
+  On planets they come from `deposit_cat_rare_resource` deposits: gases (Fuming Bog, Bubbling
+  Swamp), crystals (Crystalline Caverns, Crystal Forest), motes (Dust Desert, Dust Caverns).
+- **Labs and strategic resources** (`common/buildings/05_research_buildings.txt`): physics labs
+  cost volatile motes, biolabs (society) exotic gases, engineering facilities rare crystals.
+- **Job strata** come from `category` in `common/pop_jobs`.
+
+### Not recorded
+
+- **A planet's real district cap.** The app estimates planet size plus deposit adjustments. Capital
+  buildings, habitats and techs add slots the save doesn't list, so where more is built than that
+  explains, the planet is treated as full (it is, in game).
+- **Carrying capacity** for logistic growth (see above).
+
 ## Browser constraints
 
 - **The install folder.** Chromium refuses File System Access handles under `C:\Program Files` (and
@@ -52,11 +107,11 @@ English localisation. They're resolved at import time and stored with the battle
   - a drag-and-drop of the folder (legacy entries API);
   - `<input webkitdirectory>`.
 
-  The app supports both, and caches what it read (about 15 MB of localisation, weapon templates, and
-  178 weapon icons decoded from DDS) in IndexedDB.
+  The app supports both, and caches what it read (about 15 MB of localisation, weapon templates,
+  deposits, jobs, and 178 weapon icons decoded from DDS) in IndexedDB.
 - **The save games folder.** It's under Documents, which _is_ allowed. Its handle is kept in IndexedDB.
   After a browser restart, Chrome or Edge asks to re-allow access on the first Import click, unless you
   chose "Allow on every visit".
-- **Speed.** Parsing runs in a web worker and takes about 0.3 s per save. The app slices the top-level
-  sections it needs, indexes their children with one brace scan, and parses only the entries a battle
-  references.
+- **Speed.** Parsing runs in a web worker and takes about 0.4 s per save (battles and 22 colonies,
+  unzip included). The app slices the top-level sections it needs, indexes their children with one
+  brace scan, and parses only the entries it references. See AGENTS.md for why it doesn't use jomini.

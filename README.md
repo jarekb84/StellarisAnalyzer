@@ -1,7 +1,28 @@
 # Stellaris Analyzer
 
-A web app that reads your Stellaris saves and keeps a history of every fleet battle, with the per-weapon
-tables the in-game _Fleet Combat Stats_ window can't show:
+A web app that reads your Stellaris saves and keeps what it finds, so you can see trends and act
+on them instead of clicking through every planet or keeping a spreadsheet. It has two tools.
+
+**Planets.** Every colony you own, from every save you import:
+
+- **Overview:** designation, your plan, pops, housing fill, open jobs, idle pops, monthly growth,
+  stability, districts, strategic resources. Every number has a **sparkline** over your imports and
+  a **change** against the previous import, ~1 year, ~5 years or the first one. Group by sector
+  (with sector capital and governors), designation or plan.
+- **Population:** growth by cause, open jobs by stratum, organic / robot / machine pops, main species.
+- **Land & resources:** districts built against what the deposits allow, zones, strategic
+  resources, what the deposits boost, main output.
+- **Plan:** set what each world should become (and notes), next to what it suits and why: size,
+  district room, deposits, and strategic resources paired with research (motes → physics,
+  gases → society, crystals → engineering).
+- **Cues:** idle pops and where to resettle them, jobs running out on a growing world, housing nearly
+  full, low stability, crime, a sector without a governor, a plan that doesn't match the designation.
+- **Balance:** planets planned and set up per role, and your research output by field.
+- Click a planet for its full breakdown: pops by species and stratum, every job, districts,
+  buildings, deposits, output, and larger trend charts.
+
+**Battles.** Every fleet battle, with the per-weapon tables the in-game _Fleet Combat Stats_ window
+can't show:
 
 - **Weapon × hull/armor/shields tables** for both sides, with totals and three views: damage, % of all
   damage, and efficiency against each layer.
@@ -12,11 +33,10 @@ tables the in-game _Fleet Combat Stats_ window can't show:
   the fight.
 - **Plain-language takeaways**, such as "they lean on armor" or "their main weapon is anti-shield, so
   move some defense to armor".
-- **History by playthrough**, grouped by **species** (or empire, war, system, date). Click a species to
-  see every battle against it merged, plus a per-battle table that shows them adapting over the war.
+- **History by playthrough**, grouped by **species** (or empire, war, system, date).
 
 It runs entirely in your browser. Saves are read locally and never uploaded. The history is stored in
-the browser's IndexedDB, so a battle stays after the game has rotated its save away.
+the browser's IndexedDB, so it stays after the game has rotated a save away.
 
 ## Using it
 
@@ -26,22 +46,27 @@ doesn't have. In Firefox, use _Open a save file_ instead.
 1. **Setup → Game data.** Drag your Stellaris install folder onto the drop box. To find it in Steam:
    right-click Stellaris → Manage → Browse local files.
    - Browsers won't let a site _open_ folders under `C:\Program Files`, but dropping a folder works.
-   - The app reads only the English localisation, the weapon templates and the weapon icons.
-   - Repeat this after a game update.
+   - The app reads the English localisation, weapon templates and icons, and the deposit, job and
+     resource definitions.
+   - Repeat this after a game update. (If you loaded it before the Planets tool existed, load it
+     again once.)
 2. **Setup → Save games folder.** Pick `Documents\Paradox Interactive\Stellaris\save games`.
-3. After a battle, save in-game (or let an autosave happen), then click **Import latest save**.
-   **All new** imports every save you haven't imported yet, oldest first.
+3. Save in-game (or let an autosave happen), then click **Import latest save**. **All new** imports
+   every save you haven't imported yet, oldest first, including older ones still on disk, so planet
+   trends start with a few points.
 4. You can also drop a `.sav` file anywhere on the page.
 
-The game keeps a battle's combat stats for only **about two in-game months**, so import within that
-window. **Set autosaves to monthly** in the game options: "Import all new" then catches everything, and
-"power before" comes from a save close to the battle.
+**Set autosaves to monthly or yearly** in the game options and import now and then: each import adds
+a point to every planet's trends. The game keeps a battle's combat stats for only **about two in-game
+months**, so import within that window after a fight.
 
-**Setup → Battle history** downloads a JSON backup, or merges one back in. Use it to move to another
-browser, or to share a war with someone. Clearing this site's data in the browser deletes the history.
+**Setup → History** downloads a JSON backup (battles, planet snapshots and your plans), or merges one
+back in. Clearing this site's data in the browser deletes the history.
 
 ### What the game doesn't record
 
+- **A planet's real district cap.** Free districts are estimated from planet size and deposits (shown
+  with ≈); capital, habitat and tech bonuses aren't in the save.
 - **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_ fleet only.
 - **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't.
 - **Fleet power at the moment the battle started.** The app uses the newest earlier save instead.
