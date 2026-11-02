@@ -2,8 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type GameData, readGameData } from "@/gamedata/load";
+import { readSaveText } from "@/parse/gamestate";
+import { extractSave } from "@/parse/save";
 import { exists, GAME_DIR, NodeSource, SAVE_DIR } from "@/test/nodeSource";
-import { extractSave, readSaveText } from "./save";
 
 /**
  * Runs the real pipeline against the local game install and the newest save that
@@ -47,13 +48,17 @@ describe.skipIf(!local)("extractSave on a real save", () => {
     const s = save as { path: string; folder: string };
     const t0 = performance.now();
     const text = readSaveText(readFileSync(s.path));
-    const out = extractSave(text, {
+    const extracted = extractSave(text, {
       playthroughId: s.folder,
       saveName: "test.sav",
-      loc: game.loc,
-      components: game.components,
+      game,
     });
     const ms = performance.now() - t0;
+    const out = {
+      ...extracted,
+      battles: extracted.battles.records,
+      power: extracted.battles.power,
+    };
     console.log(`${s.path}: ${out.battles.length} battle(s) in ${ms.toFixed(0)} ms`);
     for (const b of out.battles) {
       console.log(

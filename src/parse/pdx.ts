@@ -167,15 +167,15 @@ const TOP_KEY = /^([A-Za-z_][A-Za-z0-9_]*)=/gm;
 
 /**
  * Locate top-level sections by their column-0 `key=` lines.
- * Returns every occurrence of each wanted key (`message=` repeats).
+ * Returns every occurrence of each wanted key (`message=` repeats), or of every key.
  */
-export function topLevelSections(text: string, wanted: ReadonlySet<string>): Map<string, Range[]> {
+export function topLevelSections(text: string, wanted?: ReadonlySet<string>): Map<string, Range[]> {
   const starts: [number, string][] = [];
   for (const m of text.matchAll(TOP_KEY)) starts.push([m.index ?? 0, m[1] as string]);
   const out = new Map<string, Range[]>();
   for (let i = 0; i < starts.length; i++) {
     const [start, key] = starts[i] as [number, string];
-    if (!wanted.has(key)) continue;
+    if (wanted && !wanted.has(key)) continue;
     const end = i + 1 < starts.length ? (starts[i + 1] as [number, string])[0] : text.length;
     const list = out.get(key) ?? [];
     list.push([start, end]);

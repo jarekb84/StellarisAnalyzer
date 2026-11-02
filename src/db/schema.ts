@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
-import type { BattleRecord, Playthrough, PowerSnapshot, SaveRecord } from "@/domain/types";
+import type { Playthrough, SaveRecord } from "@/domain/types";
+import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
 import type { ComponentInfo } from "@/gamedata/components";
 
 export interface IconRow {
@@ -47,6 +48,17 @@ export class DebriefDb extends Dexie {
       settings: "key",
     });
   }
+}
+
+/**
+ * Tables whose rows belong to one playthrough: `id` starts with the playthrough id and
+ * `playthroughId` is indexed. Adopting a loose playthrough moves all of them.
+ */
+export function playthroughTables(database: DebriefDb) {
+  return [database.battles, database.power] as Table<
+    { id: string; playthroughId: string },
+    string
+  >[];
 }
 
 export const db = new DebriefDb();

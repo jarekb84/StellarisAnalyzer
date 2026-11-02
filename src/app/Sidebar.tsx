@@ -1,13 +1,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRef, useState } from "react";
 import { db } from "@/db/schema";
-import type { BattleRecord, Playthrough } from "@/domain/types";
+import type { Playthrough } from "@/domain/types";
 import type { SaveFile } from "@/fs/saves";
 import type { SavesFolder } from "@/fs/useSavesFolder";
 import { type ImportOutcome, importBlob, importSaveFile, isImported } from "@/import/importer";
-import { lostIn } from "@/report/analysis";
-import { type BattleGroup, GROUP_MODES, type GroupMode } from "@/report/grouping";
-import type { Selection } from "./selection";
+import type { Feature } from "./feature";
+import type { Route } from "./route";
 
 type Status = { tone: "busy" | "ok" | "err"; text: string } | null;
 
@@ -207,52 +206,19 @@ function SavesList({
   );
 }
 
-function BattleItem({
-  battle,
-  selected,
-  onClick,
-}: {
-  battle: BattleRecord;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  const ol = battle.ours.reduce((n, f) => n + lostIn(f), 0);
-  const tl = battle.theirs.reduce((n, f) => n + lostIn(f), 0);
-  return (
-    <li>
-      <button type="button" className={`battle-item ${selected ? "on" : ""}`} onClick={onClick}>
-        <span className="date">{battle.endDate}</span>
-        <span className="sys">{battle.system}</span>
-        <span className="loss" title="Ships lost: us / them">
-          <span className={ol ? "bad" : "muted"}>{ol}</span>/
-          <span className={tl ? "good" : "muted"}>{tl}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
-
 export function Sidebar(props: {
+  features: Feature[];
   playthroughs: Playthrough[];
   playthroughId: string;
   setPlaythroughId: (id: string) => void;
-  groups: BattleGroup[];
-  mode: GroupMode;
-  setMode: (m: GroupMode) => void;
-  selection: Selection;
-  select: (s: Selection) => void;
+  route: Route;
+  go: (r: Route) => void;
   folder: SavesFolder;
   gameReady: boolean;
   onImported: (o: ImportOutcome[]) => void;
 }) {
-  const { groups, mode, selection, select } = props;
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const toggle = (key: string) => {
-    const next = new Set(collapsed);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    setCollapsed(next);
-  };
+  const { features, route, go } = props;
+  const active = features.find((f) => f.id === route.feature);
 
   return (
     <aside className="sidebar">
@@ -260,8 +226,8 @@ export function Sidebar(props: {
         <h1>Stellaris Analyzer</h1>
         <button
           type="button"
-          className={`link small ${selection.kind === "setup" ? "on" : ""}`}
-          onClick={() => select({ kind: "setup" })}
+          className={`link small ${route.feature === "setup" ? "on" : ""}`}
+          onClick={() => go({ feature: "setup", path: "" })}
         >
           Setup
         </button>
@@ -288,65 +254,28 @@ export function Sidebar(props: {
         onImported={props.onImported}
       />
 
-      <div className="modes" role="tablist" aria-label="Group battles by">
-        {GROUP_MODES.map(([m, label]) => (
+      <div className="tools" role="tablist" aria-label="Tools">
+        {features.map((f) => (
           <button
-            key={m}
+            key={f.id}
             type="button"
             role="tab"
-            aria-selected={mode === m}
-            className={mode === m ? "on" : ""}
-            onClick={() => props.setMode(m)}
+            aria-selected={active?.id === f.id}
+            className={active?.id === f.id ? "on" : ""}
+            onClick={() => go({ feature: f.id, path: "" })}
           >
-            {label}
+            {f.label}
           </button>
         ))}
       </div>
 
-      <nav className="tree">
-        {groups.length === 0 && <p className="muted small pad">No battles yet.</p>}
-        {groups.map((g) => {
-          const isOpen = !collapsed.has(g.key);
-          const groupSelected =
-            selection.kind === "group" && selection.mode === mode && selection.key === g.key;
-          return (
-            <div key={g.key} className="group">
-              <div className={`group-head ${groupSelected ? "on" : ""}`}>
-                <button
-                  type="button"
-                  className="caret"
-                  onClick={() => toggle(g.key)}
-                  aria-label={isOpen ? "Collapse" : "Expand"}
-                >
-                  {isOpen ? "▾" : "▸"}
-                </button>
-                <button
-                  type="button"
-                  className="group-name"
-                  onClick={() => select({ kind: "group", mode, key: g.key })}
-                  title="Everything fought here, merged"
-                >
-                  <span>{g.label}</span>
-                  <span className="muted small">{g.battles.length}</span>
-                  {g.sub && <span className="muted small sub">{g.sub}</span>}
-                </button>
-              </div>
-              {isOpen && (
-                <ul>
-                  {g.battles.map((b) => (
-                    <BattleItem
-                      key={b.id}
-                      battle={b}
-                      selected={selection.kind === "battle" && selection.id === b.id}
-                      onClick={() => select({ kind: "battle", id: b.id })}
-                    />
-                  ))}
-                </ul>
-              )}
-            </div>
-          );
-        })}
-      </nav>
+      {active?.Nav && (
+        <active.Nav
+          playthroughId={props.playthroughId}
+          path={route.path}
+          go={(path) => go({ feature: active.id, path })}
+        />
+      )}
 
       {props.playthroughId && (
         <SavesList

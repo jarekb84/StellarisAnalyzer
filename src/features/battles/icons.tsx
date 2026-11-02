@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { WeaponInfo } from "@/domain/types";
+import type { WeaponInfo } from "./types";
 
 export const IconsContext = createContext<ReadonlyMap<string, string>>(new Map());
 

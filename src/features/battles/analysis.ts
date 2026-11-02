@@ -9,7 +9,7 @@ import {
   type Layered,
   type ShotRow,
   type WeaponInfo,
-} from "@/domain/types";
+} from "./types";
 
 /** The combat data a report renders: one battle, or several merged into one view. */
 export interface CombatView {

@@ -2,7 +2,8 @@
 
 import { db } from "@/db/schema";
 import type { ComponentInfo } from "@/gamedata/components";
-import { extractSave, readSaveText } from "@/parse/save";
+import { readSaveText } from "@/parse/gamestate";
+import { extractSave } from "@/parse/save";
 import type { ParseRequest, ParseResponse } from "./protocol";
 
 /** Parses saves off the UI thread. Game data is read from IndexedDB once per load. */
@@ -34,7 +35,7 @@ self.onmessage = async (e: MessageEvent<ParseRequest>) => {
     reply = {
       id,
       ok: true,
-      result: extractSave(text, { playthroughId, saveName, loc, components }),
+      result: extractSave(text, { playthroughId, saveName, game: { loc, components } }),
     };
   } catch (err) {
     reply = { id, ok: false, error: err instanceof Error ? err.message : String(err) };

@@ -63,7 +63,7 @@ test("load game data, import saves, read a battle and a species", async ({ page 
 
   await page.locator('input[type="file"][accept=".sav"]').setInputFiles(playthroughSaves());
   await expect(page.locator(".status.ok")).toBeVisible({ timeout: 120_000 });
-  console.log(await page.locator(".status").innerText());
+  console.log(await page.locator(".status").textContent());
 
   // Import lands on the newest new battle.
   await expect(page.locator(".battle h2")).toContainText("Battle of", { timeout: 10_000 });

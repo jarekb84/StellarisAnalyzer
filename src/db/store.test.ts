@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { BattleRecord } from "@/domain/types";
+import { groupBattles } from "@/features/battles/grouping";
+import type { BattleRecord } from "@/features/battles/types";
 import type { SaveExtract } from "@/parse/save";
-import { groupBattles } from "@/report/grouping";
 import { DebriefDb } from "./schema";
 import { PENDING_PLAYTHROUGH, storeExtract } from "./store";
 
@@ -37,8 +37,7 @@ function battle(over: Partial<BattleRecord> & { id: string; playthroughId: strin
 
 const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
-  battles,
-  power: { "12": 340 },
+  battles: { records: battles, power: { "12": 340 } },
 });
 
 describe("storeExtract", () => {

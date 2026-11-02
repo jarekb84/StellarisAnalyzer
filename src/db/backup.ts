@@ -1,4 +1,5 @@
-import type { BattleRecord, Playthrough, PowerSnapshot, SaveRecord } from "@/domain/types";
+import type { Playthrough, SaveRecord } from "@/domain/types";
+import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
 import { type DebriefDb, db as defaultDb } from "./schema";
 
 /** Battle history as a portable file: to move browsers, keep a copy, or share a war with someone. */

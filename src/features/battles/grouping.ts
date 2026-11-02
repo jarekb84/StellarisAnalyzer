@@ -1,4 +1,4 @@
-import type { BattleRecord } from "@/domain/types";
+import type { BattleRecord } from "./types";
 
 export type GroupMode = "species" | "empire" | "war" | "system" | "date";
 

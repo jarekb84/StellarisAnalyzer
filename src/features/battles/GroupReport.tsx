@@ -1,9 +1,9 @@
-import type { BattleRecord } from "@/domain/types";
 import { damageByWeapon, layerShares, lostIn, mergeBattles } from "./analysis";
 import { CombatSections } from "./BattleReport";
 import { num, pct } from "./format";
 import type { BattleGroup } from "./grouping";
 import { WeaponIcon } from "./icons";
+import type { BattleRecord } from "./types";
 
 function MiniStrip({ battle }: { battle: BattleRecord }) {
   const { shares, total } = layerShares(battle.dmgOut);

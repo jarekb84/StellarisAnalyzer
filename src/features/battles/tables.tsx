@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from "react";
-import { type DamageRow, LAYERS, type Layer, type Layered, type ShotRow } from "@/domain/types";
 import {
   type CombatView,
   Damage,
@@ -15,6 +14,7 @@ import {
 } from "./analysis";
 import { LAYER_ICON, LAYER_LABEL, num, pct } from "./format";
 import { StatIcon, WeaponIcon } from "./icons";
+import { type DamageRow, LAYERS, type Layer, type Layered, type ShotRow } from "./types";
 
 type Mode = "raw" | "share" | "eff";
 const MODES: [Mode, string][] = [

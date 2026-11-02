@@ -1,4 +1,4 @@
-import type { Layer } from "@/domain/types";
+import type { Layer } from "./types";
 
 export const num = (x: number | null | undefined) =>
   x === null || x === undefined ? "—" : Math.round(x).toLocaleString("en-US");

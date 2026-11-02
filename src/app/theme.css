@@ -197,6 +197,7 @@ select.playthrough {
   color: var(--bad);
 }
 
+.tools,
 .modes {
   display: flex;
   gap: 2px;
@@ -205,6 +206,7 @@ select.playthrough {
   border-radius: 5px;
   padding: 2px;
 }
+.tools button,
 .modes button {
   flex: 1;
   border: none;
@@ -213,6 +215,12 @@ select.playthrough {
   background: none;
   color: var(--muted);
 }
+.tools button {
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tools button.on,
 .modes button.on {
   background: var(--panel);
   color: var(--accent);

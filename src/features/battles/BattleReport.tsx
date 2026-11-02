@@ -1,6 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/db/schema";
-import type { BattleRecord, DesignInfo, FleetRecord, PowerSnapshot } from "@/domain/types";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import { num, reasonLabel } from "./format";
 import { defenseInsights, offenseInsights } from "./insights";
@@ -12,6 +11,7 @@ import {
   OurDesignsTable,
   WeaponTable,
 } from "./tables";
+import type { BattleRecord, DesignInfo, FleetRecord, PowerSnapshot } from "./types";
 
 /** The latest imported save at or before the battle's start, if any. */
 export function usePowerBefore(battle: BattleRecord): PowerSnapshot | null {
