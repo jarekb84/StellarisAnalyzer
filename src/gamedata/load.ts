@@ -1,9 +1,10 @@
 import { type ComponentInfo, parseComponentTemplates } from "./components";
 import { decodeDds, type Rgba } from "./dds";
-import { parseLocFile } from "./loc";
+import { localise, parseLocFile } from "./loc";
 import {
   collectVariables,
   type DepositInfo,
+  isStrategic,
   type PlanetGameData,
   parseDeposits,
   parseJobs,
@@ -11,6 +12,13 @@ import {
 } from "./planets";
 import type { FileSource } from "./source";
 import { parseSprites, type SpriteInfo } from "./sprites";
+import {
+  type BuildingInfo,
+  linkZoneUpkeep,
+  parseBuildings,
+  parseZones,
+  type ZoneInfo,
+} from "./zones";
 
 /** Header icons used by the weapon tables, from the game's own combat stats window. */
 export const STAT_ICONS = [
@@ -29,6 +37,22 @@ export interface GameData {
   components: Map<string, ComponentInfo>;
   planets: PlanetGameData;
 }
+
+/** Planet stat icons, from the game's text icons. */
+export const PLANET_ICONS = [
+  "GFX_text_pops",
+  "GFX_text_job",
+  "GFX_text_housing",
+  "GFX_text_stability",
+  "GFX_text_crime",
+  "GFX_text_amenities",
+  "GFX_text_building",
+  "GFX_text_district",
+  "GFX_text_districtadd",
+  "GFX_text_job_unemployment",
+  "GFX_text_job_enforcer",
+  "GFX_resource_strategic",
+] as const;
 
 export interface GameDataWithIcons extends GameData {
   icons: Map<string, Rgba>;
@@ -77,31 +101,52 @@ export async function readGameData(
       parseComponentTemplates(await text(await source.read(path)), components);
   }
 
-  progress("Reading deposits and jobs…");
+  progress("Reading deposits, jobs and zones…");
   const planets = await readPlanetData(source);
+  for (const [key, z] of planets.zones ?? []) z.name = localise(loc, key);
 
   progress("Reading icons…");
   const sprites = new Map<string, SpriteInfo>();
   for (const path of await source.list("interface")) {
     if (path.endsWith(".gfx")) parseSprites(await text(await source.read(path)), sprites);
   }
-  const wanted = new Set<string>(STAT_ICONS);
+  const wanted = new Set<string>([...STAT_ICONS, ...PLANET_ICONS]);
   for (const [key, c] of components) if (c.icon && isCombatComponent(key, c)) wanted.add(c.icon);
+  for (const z of planets.zones?.values() ?? []) if (z.icon) wanted.add(z.icon);
   const icons = new Map<string, Rgba>();
+  const decode = async (path: string, frames = 1) => {
+    const blob = await source.read(path);
+    return blob ? decodeDds(new Uint8Array(await blob.arrayBuffer()), 1, frames) : null;
+  };
   for (const name of wanted) {
     const sprite = sprites.get(name);
-    const blob = sprite ? await source.read(sprite.texture) : null;
-    if (!sprite || !blob) continue;
-    const image = decodeDds(new Uint8Array(await blob.arrayBuffer()), 1, sprite.frames);
+    const image = sprite ? await decode(sprite.texture, sprite.frames) : null;
     if (image) icons.set(name, image);
+  }
+  // Resource and district icons go by file name: resources/exotic_gases.dds, districts/district_city.dds.
+  for (const { key } of planets.resources) {
+    const base = "gfx/interface/icons/resources/";
+    for (const file of [key, `${key}_large`, `${key.replace(/^sr_/, "")}_large`]) {
+      const image = await decode(`${base}${file}.dds`);
+      if (image) {
+        icons.set(`res:${key}`, image);
+        break;
+      }
+    }
+  }
+  for (const path of await source.list("gfx/interface/icons/districts")) {
+    const m = /\/(district_\w+)\.dds$/i.exec(path);
+    const image = m ? await decode(path) : null;
+    if (m && image) icons.set(`district:${(m[1] as string).toLowerCase()}`, image);
   }
 
   return { version, loc, components, planets, icons };
 }
 
+/** Every .txt file in a folder, in file-name order (the game's load order). */
 async function readTexts(source: FileSource, dir: string): Promise<string[]> {
   const out: string[] = [];
-  for (const path of await source.list(dir)) {
+  for (const path of (await source.list(dir)).sort()) {
     if (path.endsWith(".txt")) out.push(await text(await source.read(path)));
   }
   return out;
@@ -117,5 +162,16 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
     parseDeposits(t, vars, keys, deposits);
   const jobs = new Map<string, string>();
   for (const t of await readTexts(source, "common/pop_jobs")) parseJobs(t, jobs);
-  return { deposits, jobs, resources };
+
+  const scripts = new Map<string, string>();
+  for (const path of await source.list("common/inline_scripts/zones")) {
+    const name = /inline_scripts\/(zones\/[^/]+)\.txt$/i.exec(path)?.[1];
+    if (name) scripts.set(name.toLowerCase(), await text(await source.read(path)));
+  }
+  const zones = new Map<string, ZoneInfo>();
+  for (const t of await readTexts(source, "common/zones")) parseZones(t, scripts, keys, zones);
+  const buildings = new Map<string, BuildingInfo>();
+  for (const t of await readTexts(source, "common/buildings")) parseBuildings(t, buildings);
+  linkZoneUpkeep(zones, buildings, new Set(resources.filter(isStrategic).map((r) => r.key)));
+  return { deposits, jobs, resources, zones };
 }

@@ -25,7 +25,15 @@ function encodeIcon(image: Rgba): string {
 
 function GameDataCard() {
   const meta = useLiveQuery(() => db.gamedata.get("meta"));
-  const hasPlanetData = useLiveQuery(async () => !!(await db.gamedata.get("planets")), [], true);
+  // Zones came after deposits; data loaded before either needs the folder dropped again.
+  const hasPlanetData = useLiveQuery(
+    async () => {
+      const row = await db.gamedata.get("planets");
+      return row?.id === "planets" && !!row.data.zones;
+    },
+    [],
+    true,
+  );
   const [status, setStatus] = useState<{ busy: boolean; text: string; error?: boolean } | null>(
     null,
   );
@@ -73,8 +81,8 @@ function GameDataCard() {
         Names, weapon stats and icons, and what each planet deposit does, come from your Stellaris
         install. Browsers won't let a website open folders under <code>C:\Program Files</code>, so{" "}
         <b>drag the Stellaris folder onto the box below</b> once (Steam → right-click Stellaris →
-        Manage → Browse local files). Only localisation, weapon templates, deposits, jobs and weapon
-        icons are read, and they stay in this browser. Repeat after a game update.
+        Manage → Browse local files). Only localisation, weapon templates, deposits, jobs, zones,
+        buildings and icons are read, and they stay in this browser. Repeat after a game update.
       </p>
       <div
         className={`dropzone ${over ? "over" : ""}`}
@@ -116,7 +124,8 @@ function GameDataCard() {
       </p>
       {loaded && !hasPlanetData && (
         <p className="notice">
-          Loaded before the Planets tool existed: drop the folder again to add deposits and jobs.
+          Loaded by an older version: drop the folder again to add deposits, zones and planet icons,
+          then click <b>All new</b> to re-read your saves.
         </p>
       )}
     </div>

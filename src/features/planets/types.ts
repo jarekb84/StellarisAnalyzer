@@ -42,6 +42,17 @@ export interface CountRow {
   count: number;
 }
 
+/** One zone slot of a district: the government slot, a city specialization, a rural one. */
+export interface ZoneSlotRow {
+  district: string;
+  /** Zone type, or "" when the slot has no zone (none chosen, or not unlocked yet). */
+  zone: string;
+  name: string;
+  buildings: number;
+  /** Building slots the zone opens, from the install's zone definitions. */
+  slots: number;
+}
+
 export interface DepositRow extends CountRow {
   category: string;
   /** Resources it yields or boosts (resource keys). */
@@ -89,6 +100,8 @@ export interface PlanetRecord {
    */
   maxDistricts: number;
   zones: CountRow[];
+  /** Every zone slot. Missing in snapshots imported before zones were read (extract version 3). */
+  zoneSlots?: ZoneSlotRow[];
   buildings: CountRow[];
   deposits: DepositRow[];
   /** Monthly output and net (output minus upkeep) per resource key. */

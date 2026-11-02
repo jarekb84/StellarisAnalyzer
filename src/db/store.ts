@@ -21,9 +21,9 @@ export interface StoreResult extends BattleStoreResult {
 
 /**
  * Bumped when an import starts reading something new from saves, so "All new"
- * re-reads saves imported before. 2: planets.
+ * re-reads saves imported before. 2: planets. 3: zone slots and their buildings.
  */
-export const EXTRACT_VERSION = 2;
+export const EXTRACT_VERSION = 3;
 
 /** Placeholder the worker uses in record ids when the playthrough isn't known yet. */
 export const PENDING_PLAYTHROUGH = "\u0000pending";

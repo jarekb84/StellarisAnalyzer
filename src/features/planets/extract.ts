@@ -5,7 +5,8 @@
  *   colony.carrier.reference      → planets.planet[id]   (name, class, size, deposits, owner)
  *   colony.pop_groups             → pop_groups[id]       (species × stratum, size, habitability)
  *   colony.pop_jobs               → pop_jobs[id]         (type, workforce / max, pop_groups + amount)
- *   colony.districts              → districts[id]        (type, level, zones → zones[id].type)
+ *   colony.districts              → districts[id]        (type, level, zones → zones[id])
+ *   zones[id]                     → type, buildings      (4294967295 = an empty zone slot)
  *   colony.buildings_cache        → buildings[id].type
  *   planet.deposits               → deposit[id].type
  *   planet.coordinate.origin      → galactic_object (system) → sectors[id].systems
@@ -15,7 +16,15 @@ import { type Loc, localise, renderName } from "@/gamedata/loc";
 import { isStrategic, type PlanetGameData } from "@/gamedata/planets";
 import type { Gamestate, Table } from "@/parse/gamestate";
 import type { PdxNode } from "@/parse/pdx";
-import type { CountRow, DepositRow, DistrictRow, JobRow, PlanetRecord, PopGroupRow } from "./types";
+import type {
+  CountRow,
+  DepositRow,
+  DistrictRow,
+  JobRow,
+  PlanetRecord,
+  PopGroupRow,
+  ZoneSlotRow,
+} from "./types";
 
 export interface PlanetExtract {
   planets: PlanetRecord[];
@@ -150,19 +159,32 @@ function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work: Occupa
   return { jobs, work };
 }
 
+/** A zone slot with nothing chosen in it (or not unlocked yet). */
+const NO_ZONE = "4294967295";
+
 function readDistricts(ctx: Context, colony: PdxNode, caps: Map<string, number>) {
   const table = ctx.gs.table("districts");
   const zoneTable = ctx.gs.table("zones");
   const built = new Map<string, number>();
   const zones: string[] = [];
+  const zoneSlots: ZoneSlotRow[] = [];
   for (const id of ids(colony.node("districts"))) {
     const d = table.get(id);
     const type = d?.str("type");
     if (!d || !type) continue;
     built.set(type, (built.get(type) ?? 0) + Math.max(1, d.num("level")));
     for (const z of ids(d.node("zones"))) {
-      const zt = zoneTable.get(z)?.str("type");
+      const zone = z === NO_ZONE ? null : zoneTable.get(z);
+      const zt = zone?.str("type") ?? "";
+      if (z !== NO_ZONE && !zt) continue;
       if (zt && zt !== "zone_default") zones.push(zt);
+      zoneSlots.push({
+        district: type,
+        zone: zt,
+        name: zt ? localise(ctx.loc, zt) : "",
+        buildings: ids(zone?.node("buildings")).length,
+        slots: ctx.data.zones?.get(zt)?.slots ?? 0,
+      });
     }
   }
   const districts: DistrictRow[] = [];
@@ -172,7 +194,7 @@ function readDistricts(ctx: Context, colony: PdxNode, caps: Map<string, number>)
     districts.push({ type, name: localise(ctx.loc, type), built: built.get(type) ?? 0, cap });
   }
   districts.sort((a, b) => b.built - a.built || (b.cap ?? 0) - (a.cap ?? 0));
-  return { districts, zones: counts(zones, ctx.loc) };
+  return { districts, zones: counts(zones, ctx.loc), zoneSlots };
 }
 
 function readDeposits(ctx: Context, planet: PdxNode) {
@@ -208,7 +230,7 @@ function readColony(
   const capitalColony = sector ? ctx.gs.table("colony").get(sector.capital) : null;
   const { jobs, work } = readJobs(ctx, colony);
   const { deposits, caps, maxDistricts } = readDeposits(ctx, planet);
-  const { districts, zones } = readDistricts(ctx, colony, caps);
+  const { districts, zones, zoneSlots } = readDistricts(ctx, colony, caps);
   const designation = colony.str("designation") ?? colony.str("final_designation") ?? "";
   const growthData = colony.node("last_month_growth_data");
   const growthBy: Record<string, number> = {};
@@ -252,6 +274,7 @@ function readColony(
     districts,
     maxDistricts: Math.round(planet.num("planet_size") + maxDistricts),
     zones,
+    zoneSlots,
     buildings: counts(buildings, loc),
     deposits,
     produces: numbers(colony.node("produces")),

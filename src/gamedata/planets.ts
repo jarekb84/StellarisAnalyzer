@@ -7,6 +7,7 @@
  * deposits from game updates are understood without code changes.
  */
 import { PdxNode, type PdxValue, parse } from "@/parse/pdx";
+import type { ZoneInfo } from "./zones";
 
 export interface DepositInfo {
   /** deposit_cat_minerals, deposit_cat_blockers, deposit_cat_rare_resource, … */
@@ -33,12 +34,15 @@ export interface PlanetGameData {
   /** Job type → stratum (`foundry` → `specialist`). */
   jobs: Map<string, string>;
   resources: ResourceInfo[];
+  /** Zone key → what it takes, hosts, extracts and consumes. Missing in data loaded before zones. */
+  zones?: Map<string, ZoneInfo>;
 }
 
 export const emptyPlanetGameData = (): PlanetGameData => ({
   deposits: new Map(),
   jobs: new Map(),
   resources: [],
+  zones: new Map(),
 });
 
 export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";
