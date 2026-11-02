@@ -1,9 +1,9 @@
 {
-  "name": "stellaris-battle-debrief",
+  "name": "stellaris-analyzer",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Battle history and per-weapon combat debriefs for Stellaris, read straight from your save files",
+  "description": "Stellaris save-game analyzer: planet breakdowns with history, and per-weapon battle debriefs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",

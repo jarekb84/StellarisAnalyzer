@@ -1,4 +1,4 @@
-# Stellaris Battle Debrief
+# Stellaris Analyzer
 
 Static React + TypeScript app (Vite) that parses Stellaris `.sav` files in the browser and keeps a battle
 history in IndexedDB (Dexie). Deployed to GitHub Pages by `.github/workflows/deploy.yml`.

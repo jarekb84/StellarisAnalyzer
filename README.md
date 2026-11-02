@@ -1,4 +1,4 @@
-# Stellaris Battle Debrief
+# Stellaris Analyzer
 
 A web app that reads your Stellaris saves and keeps a history of every fleet battle, with the per-weapon
 tables the in-game _Fleet Combat Stats_ window can't show:
@@ -74,13 +74,13 @@ Set it up once:
 1. **Create the repository and push.** With the GitHub CLI:
 
    ```
-   gh repo create StellarisBattleDebrief --public --source . --push
+   gh repo create StellarisAnalyzer --public --source . --push
    ```
 
    Or create an empty repository on github.com, then:
 
    ```
-   git remote add origin https://github.com/<you>/StellarisBattleDebrief.git
+   git remote add origin https://github.com/<you>/StellarisAnalyzer.git
    git push -u origin main
    ```
 
@@ -90,13 +90,13 @@ Set it up once:
    - Or from the CLI:
 
      ```
-     gh api -X POST repos/<you>/StellarisBattleDebrief/pages -f build_type=workflow
+     gh api -X POST repos/<you>/StellarisAnalyzer/pages -f build_type=workflow
      ```
 
 3. **Run the first deploy.** The push in step 1 already started a run, but it fails if Pages wasn't on
    yet. In that case, re-run it from the **Actions** tab, or run
    `gh workflow run "Deploy to GitHub Pages"`.
-4. **Open the site** at `https://<you>.github.io/StellarisBattleDebrief/`. The URL also appears on the
+4. **Open the site** at `https://<you>.github.io/StellarisAnalyzer/`. The URL also appears on the
    workflow run and under Settings → Pages.
 
 There is nothing else to configure:

@@ -34,6 +34,7 @@ export class DebriefDb extends Dexie {
   gamedata!: Table<GameDataRow, GameDataRow["id"]>;
   settings!: EntityTable<SettingRow, "key">;
 
+  // The app started as Battle Debrief; the database keeps that name so existing history survives.
   constructor(name = "battle-debrief") {
     super(name);
     this.version(1).stores({

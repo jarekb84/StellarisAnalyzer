@@ -257,7 +257,7 @@ export function Sidebar(props: {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <h1>Battle Debrief</h1>
+        <h1>Stellaris Analyzer</h1>
         <button
           type="button"
           className={`link small ${selection.kind === "setup" ? "on" : ""}`}

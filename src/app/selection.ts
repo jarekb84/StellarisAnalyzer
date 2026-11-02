@@ -46,7 +46,8 @@ export function useSelection(): [Selection, (s: Selection) => void] {
   return [sel, select];
 }
 
-// GitHub Pages serves every project of a user from one origin, so keys need a prefix.
+// GitHub Pages serves every project of a user from one origin, so keys need a prefix
+// (the app's original name, kept so saved preferences survive the rename).
 const PREFIX = "battle-debrief:";
 
 /** A per-viewer UI preference (group mode, playthrough). Falls back silently when storage is blocked. */
