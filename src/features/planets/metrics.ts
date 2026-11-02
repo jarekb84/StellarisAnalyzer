@@ -1,5 +1,21 @@
-// Numbers derived from one planet record: open jobs, idle pops, housing fill, free districts.
-import type { PlanetRecord } from "./types";
+// Numbers derived from one planet record: open jobs, idle pops, utilization, free districts
+// and building slots, strategic deposits.
+import type { DistrictRow, PlanetRecord } from "./types";
+
+/** The four standard districts; everything else (habitat science, polytechnic…) is "other". */
+export type DistrictFamily = "city" | "generator" | "mining" | "farming";
+export const DISTRICT_FAMILIES: DistrictFamily[] = ["city", "generator", "mining", "farming"];
+
+const FAMILY_RE: [DistrictFamily, RegExp][] = [
+  ["city", /_city$|_housing$|_hive$|_nexus$/],
+  ["generator", /generator|_energy$/],
+  ["mining", /mining/],
+  ["farming", /farming|_food$/],
+];
+
+export function districtFamily(type: string): DistrictFamily | null {
+  return FAMILY_RE.find(([, re]) => re.test(type))?.[0] ?? null;
+}
 
 export interface PlanetMetrics {
   jobs: number;
@@ -14,6 +30,11 @@ export interface PlanetMetrics {
   byKind: Record<string, number>;
   /** Housing used ÷ housing, 0-1; null without housing. */
   housingFill: number | null;
+  /**
+   * Pops ÷ housing, 0-1: how full the colony is against its cap, the number the growth
+   * curve follows (fastest near half). null without housing.
+   */
+  utilization: number | null;
   builtDistricts: number;
   /**
    * Estimated free district slots: planet size plus deposits, minus what's built, never
@@ -23,6 +44,14 @@ export interface PlanetMetrics {
   freeDistricts: number;
   /** Rural capacity left: district type → cap − built. */
   ruralFree: Record<string, number>;
+  /** Built and deposit cap per standard district family (cap null: deposits don't cap it). */
+  families: Record<DistrictFamily, { built: number; cap: number | null }>;
+  /** Districts outside the standard four. */
+  otherDistricts: DistrictRow[];
+  /** Empty building slots in the zones built (city specializations, government). */
+  openSlots: number;
+  /** Strategic resource → how many deposits of it the planet has. */
+  srDeposits: Record<string, number>;
   /** Strategic resources the planet's deposits yield. */
   strategic: string[];
   /** Every resource a deposit boosts. */
@@ -61,6 +90,25 @@ export function planetMetrics(p: PlanetRecord, strategicKeys: ReadonlySet<string
   for (const d of p.districts)
     if (d.cap !== null && d.cap > d.built) ruralFree[d.type] = d.cap - d.built;
   const boosts = [...new Set(p.deposits.flatMap((d) => d.boosts))];
+  const families = Object.fromEntries(
+    DISTRICT_FAMILIES.map((f) => [f, { built: 0, cap: null as number | null }]),
+  ) as PlanetMetrics["families"];
+  const otherDistricts: DistrictRow[] = [];
+  for (const d of p.districts) {
+    const f = districtFamily(d.type);
+    if (!f) {
+      otherDistricts.push(d);
+      continue;
+    }
+    families[f].built += d.built;
+    if (d.cap !== null) families[f].cap = (families[f].cap ?? 0) + d.cap;
+  }
+  let openSlots = 0;
+  for (const z of p.zoneSlots ?? []) if (z.zone) openSlots += Math.max(0, z.slots - z.buildings);
+  const srDeposits: Record<string, number> = {};
+  for (const d of p.deposits)
+    for (const b of d.boosts)
+      if (strategicKeys.has(b)) srDeposits[b] = (srDeposits[b] ?? 0) + d.count;
   return {
     jobs,
     filled,
@@ -71,9 +119,14 @@ export function planetMetrics(p: PlanetRecord, strategicKeys: ReadonlySet<string
     idleRobots,
     byKind,
     housingFill: p.housing > 0 ? p.housingUsed / p.housing : null,
+    utilization: p.housing > 0 ? p.pops / p.housing : null,
     builtDistricts,
     freeDistricts: Math.max(0, p.maxDistricts - builtDistricts),
     ruralFree,
+    families,
+    otherDistricts,
+    openSlots,
+    srDeposits,
     strategic: boosts.filter((b) => strategicKeys.has(b)),
     boosts,
     habitability: habPops ? habSum / habPops : 0,

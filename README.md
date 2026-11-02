@@ -5,21 +5,32 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
 
 **Planets.** Every colony you own, from every save you import:
 
-- **Overview:** designation, your plan, pops, housing fill, open jobs, idle pops, monthly growth,
-  stability, districts, strategic resources. Every number has a **sparkline** over your imports and
-  a **change** against the previous import, ~1 year, ~5 years or the first one. Group by sector
-  (with sector capital and governors), designation or plan.
-- **Population:** growth by cause, open jobs by stratum, organic / robot / machine pops, main species.
-- **Land & resources:** districts built against what the deposits allow, zones, strategic
-  resources, what the deposits boost, main output.
-- **Plan:** set what each world should become (and notes), next to what it suits and why: size,
-  district room, deposits, and strategic resources paired with research (motes → physics,
-  gases → society, crystals → engineering).
-- **Cues:** idle pops and where to resettle them, jobs running out on a growing world, housing nearly
-  full, low stability, crime, a sector without a governor, a plan that doesn't match the designation.
+- **Overview:** role, pops, fill (pops ÷ housing), growth, open jobs, idle pops, free districts,
+  open building slots, strategic resources (monthly output, a dot per deposit) and alerts as icons.
+  Cells are coloured only when they call for a decision: fill in the 40–60% growth sweet spot,
+  under 200 open jobs (build), over 600 (hold off), 200+ idle pops, room to build. Pops, growth,
+  open jobs and idle pops have a small change and **sparkline** beside them, against the previous
+  import, ~1 year, ~5 years or the first one. Group by sector, designation or plan.
+- **Population:** fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
+  robot / machine pops, main species.
+- **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
+  other districts, zones in place, strategic resources, other deposit bonuses.
+- **Plan:** set what each world should become (and notes), next to the roles it suits and **which
+  zone to put in each district's specialization slots**. Advice comes from what the planet has, not
+  what's built: size, district room, and strategic deposits. A deposit lets one rural district
+  extract it (gases in agriculture, motes in generator, crystals in mining districts), and the city
+  zone whose buildings consume it pairs with it (gases → society research, motes → physics or
+  foundries, crystals → engineering, factories, unity or trade), read from the game's own files.
+- **Cues:** idle pops and where to resettle them, jobs running out, housing full, stability, crime,
+  amenities, a sector without a governor, enforcers where crime is already low, soldiers, a plan
+  that doesn't match the designation.
 - **Balance:** planets planned and set up per role, and your research output by field.
-- Click a planet for its full breakdown: pops by species and stratum, every job, districts,
-  buildings, deposits, output, and larger trend charts.
+- Click a planet for its full breakdown: output as surplus and deficit icons, zone advice with
+  reasons, pops by species and stratum, every job, districts, zones, buildings, deposits, and
+  larger trend charts.
+
+Hide the sidebar with « for more room; the table's header and planet column stay in view as you
+scroll.
 
 **Battles.** Every fleet battle, with the per-weapon tables the in-game _Fleet Combat Stats_ window
 can't show:
@@ -46,10 +57,10 @@ doesn't have. In Firefox, use _Open a save file_ instead.
 1. **Setup → Game data.** Drag your Stellaris install folder onto the drop box. To find it in Steam:
    right-click Stellaris → Manage → Browse local files.
    - Browsers won't let a site _open_ folders under `C:\Program Files`, but dropping a folder works.
-   - The app reads the English localisation, weapon templates and icons, and the deposit, job and
-     resource definitions.
-   - Repeat this after a game update. (If you loaded it before the Planets tool existed, load it
-     again once.)
+   - The app reads the English localisation, weapon templates, icons, and the deposit, job, zone,
+     building and resource definitions.
+   - Repeat this after a game update, or when the app asks (a new version reads more). Then click
+     **All new** to re-read your saves.
 2. **Setup → Save games folder.** Pick `Documents\Paradox Interactive\Stellaris\save games`.
 3. Save in-game (or let an autosave happen), then click **Import latest save**. **All new** imports
    every save you haven't imported yet, oldest first, including older ones still on disk, so planet
@@ -65,8 +76,10 @@ back in. Clearing this site's data in the browser deletes the history.
 
 ### What the game doesn't record
 
-- **A planet's real district cap.** Free districts are estimated from planet size and deposits (shown
-  with ≈); capital, habitat and tech bonuses aren't in the save.
+- **A planet's real district cap.** Free districts are estimated from planet size and deposits;
+  capital, habitat and tech bonuses aren't in the save.
+- **Colony capacity**, which the growth curve follows. Fill uses housing, the closest number the
+  save keeps.
 - **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_ fleet only.
 - **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't.
 - **Fleet power at the moment the battle started.** The app uses the newest earlier save instead.

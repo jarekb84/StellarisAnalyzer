@@ -9,12 +9,46 @@ import type { PlanetPlan, PlanetRecord } from "./types";
 
 export type Severity = "warn" | "act" | "info";
 
+export type ActionKind =
+  | "idle"
+  | "jobsFull"
+  | "housing"
+  | "target"
+  | "room"
+  | "stability"
+  | "crime"
+  | "amenities"
+  | "governor"
+  | "plan"
+  | "enforcers"
+  | "soldiers";
+
+/** The game icon shown for each kind of cue. */
+export const ACTION_ICON: Record<ActionKind, string> = {
+  idle: "GFX_text_job_unemployment",
+  jobsFull: "GFX_text_job",
+  housing: "GFX_text_housing",
+  target: "GFX_text_pops",
+  room: "GFX_text_districtadd",
+  stability: "GFX_text_stability",
+  crime: "GFX_text_crime",
+  amenities: "GFX_text_amenities",
+  governor: "GFX_text_pops",
+  plan: "GFX_text_building",
+  enforcers: "GFX_text_job_enforcer",
+  soldiers: "GFX_text_job",
+};
+
 export interface PlanetAction {
   planetId: string;
   planet: string;
+  kind: ActionKind;
   severity: Severity;
   text: string;
 }
+
+/** Crime below this, enforcers may be more than the planet needs. */
+export const LOW_CRIME = 30;
 
 export const ONE_BUILDING = 100;
 
@@ -49,13 +83,14 @@ export function planetActions(rows: PlanetRow[]): PlanetAction[] {
   );
   for (const row of rows) {
     const { p, m, plan } = row;
-    const push = (severity: Severity, text: string) =>
-      out.push({ planetId: p.planetId, planet: p.name, severity, text });
+    const push = (kind: ActionKind, severity: Severity, text: string) =>
+      out.push({ planetId: p.planetId, planet: p.name, kind, severity, text });
 
     if (m.idle >= ONE_BUILDING) {
       const robots = m.idleRobots ? ` (${fmt(m.idleRobots)} robots)` : "";
       const dest = bestDestination(rows, p.planetId);
       push(
+        "idle",
         "act",
         `${fmt(m.idle)} idle pops${robots}: build jobs here` +
           (dest ? `, or resettle to ${dest.p.name} (${fmt(dest.m.openJobs)} open jobs)` : ""),
@@ -63,36 +98,60 @@ export function planetActions(rows: PlanetRow[]): PlanetAction[] {
     }
     if (m.openJobs < ONE_BUILDING && m.idle < ONE_BUILDING && p.growth > 0)
       push(
+        "jobsFull",
         "act",
         `Jobs nearly full (${fmt(m.openJobs)} open) and still growing: build the next building or zone`,
       );
     if (m.housingFill !== null && m.housingFill >= 0.9)
       push(
+        "housing",
         "warn",
         `Housing ${Math.round(m.housingFill * 100)}% full: growth stalls. Add a city district or housing`,
       );
     if (targets.has(p.planetId))
       push(
+        "target",
         "info",
         `${fmt(m.openJobs)} open jobs and housing to spare: a good migration or resettlement target`,
       );
     const freeRural = Object.values(m.ruralFree).reduce((a, b) => a + b, 0);
     if (m.freeDistricts > 0 && freeRural > 0)
       push(
+        "room",
         "info",
         `About ${m.freeDistricts} free district slot(s); deposits allow ${freeRural} more rural`,
       );
     if (p.stability < 50)
-      push("warn", `Stability ${Math.round(p.stability)}: output penalties below 50`);
-    if (p.crime >= 30) push("warn", `Crime ${Math.round(p.crime)}: add enforcers or precincts`);
+      push("stability", "warn", `Stability ${Math.round(p.stability)}: output penalties below 50`);
+    if (p.crime >= LOW_CRIME)
+      push("crime", "warn", `Crime ${Math.round(p.crime)}: add enforcers or precincts`);
     if (p.amenitiesUsed > p.amenities)
-      push("warn", `Amenities short by ${fmt(p.amenitiesUsed - p.amenities)}`);
-    if (p.sectorCapital && !p.governor) push("warn", `Sector ${p.sector ?? ""} has no governor`);
+      push("amenities", "warn", `Amenities short by ${fmt(p.amenitiesUsed - p.amenities)}`);
+    if (p.sectorCapital && !p.governor)
+      push("governor", "warn", `Sector ${p.sector ?? ""} has no governor`);
+    const working = (re: RegExp) =>
+      p.jobs.filter((j) => re.test(j.type)).reduce((n, j) => n + j.filled, 0);
+    const enforcers = working(/enforcer/);
+    if (enforcers > 0 && p.crime < LOW_CRIME)
+      push(
+        "enforcers",
+        "info",
+        `${fmt(enforcers)} enforcers with crime at ${Math.round(p.crime)}: fewer might do`,
+      );
+    const soldiers = working(/soldier|warrior/);
+    if (soldiers > 0)
+      push(
+        "soldiers",
+        "info",
+        `${fmt(soldiers)} soldiers: they add naval capacity, but the pops could work elsewhere`,
+      );
     if (plan?.role) {
       const now = currentRole(p);
-      const matches = now === plan.role || (now === "research" && isResearch(plan.role));
+      // The capital is its own designation whatever it's planned for.
+      const matches =
+        now === plan.role || now === "capital" || (now === "research" && isResearch(plan.role));
       if (!matches)
-        push("info", `Planned for ${roleLabel(plan.role)}, currently ${p.designationName}`);
+        push("plan", "info", `Planned for ${roleLabel(plan.role)}, currently ${p.designationName}`);
     }
   }
   const order: Record<Severity, number> = { warn: 0, act: 1, info: 2 };

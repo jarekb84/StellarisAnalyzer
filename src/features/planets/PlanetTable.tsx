@@ -1,21 +1,31 @@
-// The planet list: columns as data, rows grouped (sector, designation, plan) and sortable,
-// and value cells that carry a sparkline and a delta against the comparison snapshot.
+// The planet list: columns as data, rows grouped (sector, designation, plan) and sortable.
+// A trend column is two cells under one header: the value, then its change and sparkline
+// stacked small beside it, so the value stays the thing the eye lands on.
 import { createContext, type ReactNode, useContext, useState } from "react";
+import { GameIcon } from "@/app/icons";
 import type { PlanetRow } from "./actions";
 import { metricsOf, type TrendDef } from "./data";
 import { series } from "./history";
 import { roleLabel } from "./roles";
 import { Delta, Sparkline } from "./Sparkline";
+import type { Level } from "./signals";
 import type { PlanetSnapshot } from "./types";
 
 export interface Column {
   key: string;
   label: string;
+  /** Header icon id; with `iconOnly` the label is the icon's tooltip. */
+  icon?: string;
+  iconOnly?: boolean;
   title?: string;
   className?: string;
   render: (row: PlanetRow) => ReactNode;
   /** Sort key; columns without one aren't sortable. */
   sort?: (row: PlanetRow) => number | string;
+  /** Adds a cell with the value's change and sparkline. */
+  trend?: TrendDef;
+  /** Highlight for the value cell. */
+  level?: (row: PlanetRow) => Level | null;
 }
 
 export interface TrendContextValue {
@@ -30,29 +40,37 @@ export const TrendContext = createContext<TrendContextValue>({
   strategic: new Set(),
 });
 
-/** A value with its sparkline over every import and its change since the comparison. */
-export function TrendCell({ row, def }: { row: PlanetRow; def: TrendDef }) {
+/** A trend value's change since the comparison (top) and its sparkline (below), both small. */
+export function TrendMini({ row, def }: { row: PlanetRow; def: TrendDef }) {
   const { snaps, compare, strategic } = useContext(TrendContext);
   const now = def.get(row.p, row.m);
   const before = compare?.planets.find((x) => x.planetId === row.p.planetId);
   const then = before ? def.get(before, metricsOf(before, strategic)) : undefined;
   const points = series(snaps, row.p.planetId, (p) => def.get(p, metricsOf(p, strategic)));
+  if (!now && points.every((x) => !x.value)) return null;
   return (
-    <span className="trend">
-      <span className="num">{now === null ? "—" : def.format(now)}</span>
-      <Sparkline points={points} format={def.format} />
+    <span className="tmini">
       <Delta now={now} then={then} better={def.better} format={def.format} />
+      <Sparkline points={points} format={def.format} width={44} height={12} />
     </span>
   );
+}
+
+/** A value column with a trend: shows the value (blank for zero when `blankZero`). */
+export function trendValue(def: TrendDef, blankZero = false) {
+  return (r: PlanetRow) => {
+    const v = def.get(r.p, r.m);
+    return v === null || (blankZero && Math.round(v) === 0) ? null : def.format(v);
+  };
 }
 
 export type GroupMode = "sector" | "designation" | "plan" | "none";
 
 export const GROUP_MODES: [GroupMode, string][] = [
+  ["none", "None"],
   ["sector", "Sector"],
   ["designation", "Designation"],
   ["plan", "Plan"],
-  ["none", "None"],
 ];
 
 interface Group {
@@ -71,7 +89,7 @@ export function groupRows(rows: PlanetRow[], mode: GroupMode): Group[] {
         ? [
             r.p.sectorId ?? "",
             r.p.sector ?? "Outside any sector",
-            r.p.sectorId ? `Governor: ${r.p.sectorGovernor ?? "none"}` : "",
+            r.p.sectorId ? `governor ${r.p.sectorGovernor ?? "none"}` : "",
           ]
         : mode === "designation"
           ? [r.p.designation, r.p.designationName, ""]
@@ -89,20 +107,24 @@ export function groupRows(rows: PlanetRow[], mode: GroupMode): Group[] {
 
 function GroupHead({ group, span }: { group: Group; span: number }) {
   const sum = (f: (r: PlanetRow) => number) => group.rows.reduce((n, r) => n + f(r), 0);
-  const parts = [
-    `${group.rows.length} planet(s)`,
-    `${sum((r) => r.p.pops).toLocaleString()} pops`,
-    `${sum((r) => r.m.openJobs).toLocaleString()} open jobs`,
-  ];
-  const idle = sum((r) => r.m.idle);
-  if (idle) parts.push(`${idle.toLocaleString()} idle`);
+  const parts = [`${group.rows.length}`, `${sum((r) => r.p.pops).toLocaleString()} pops`];
+  if (group.sub) parts.push(group.sub);
   return (
     <tr className="group-row">
       <td colSpan={span}>
         <b>{group.label}</b> <span className="muted small">{parts.join(" · ")}</span>
-        {group.sub && <span className="muted small"> · {group.sub}</span>}
       </td>
     </tr>
+  );
+}
+
+function Head({ c }: { c: Column }) {
+  if (!c.icon) return <>{c.label}</>;
+  return (
+    <span className="th-icon">
+      <GameIcon id={c.icon} title={c.label} fallback={c.iconOnly ? c.label : null} />
+      {!c.iconOnly && c.label}
+    </span>
   );
 }
 
@@ -132,6 +154,7 @@ export function PlanetTable({
     if (!c.sort) return;
     setSort(sort?.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key, desc: true });
   };
+  const span = columns.reduce((n, c) => n + (c.trend ? 2 : 1), 0);
 
   return (
     <div className="table-wrap">
@@ -139,14 +162,19 @@ export function PlanetTable({
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} className={c.className} title={c.title}>
+              <th
+                key={c.key}
+                className={c.className}
+                colSpan={c.trend ? 2 : undefined}
+                title={c.title ?? (c.iconOnly ? c.label : undefined)}
+              >
                 {c.sort ? (
                   <button type="button" className="th-sort" onClick={() => onHead(c)}>
-                    {c.label}
+                    <Head c={c} />
                     {sort?.key === c.key ? (sort.desc ? " ▾" : " ▴") : ""}
                   </button>
                 ) : (
-                  c.label
+                  <Head c={c} />
                 )}
               </th>
             ))}
@@ -154,16 +182,26 @@ export function PlanetTable({
         </thead>
         <tbody>
           {groupRows(rows, groupMode).map((g) => [
-            groupMode === "none" ? null : (
-              <GroupHead key={`g:${g.key}`} group={g} span={columns.length} />
-            ),
+            groupMode === "none" ? null : <GroupHead key={`g:${g.key}`} group={g} span={span} />,
             ...sorted(g.rows).map((r) => (
               <tr key={r.p.planetId}>
-                {columns.map((c) => (
-                  <td key={c.key} className={c.className}>
-                    {c.render(r)}
-                  </td>
-                ))}
+                {columns.flatMap((c) => {
+                  const level = c.level?.(r);
+                  const cls = [c.className, level && `lv lv-${level}`].filter(Boolean).join(" ");
+                  const cell = (
+                    <td key={c.key} className={cls || undefined}>
+                      {c.render(r)}
+                    </td>
+                  );
+                  return c.trend
+                    ? [
+                        cell,
+                        <td key={`${c.key}:t`} className="t">
+                          <TrendMini row={r} def={c.trend} />
+                        </td>,
+                      ]
+                    : [cell];
+                })}
               </tr>
             )),
           ])}

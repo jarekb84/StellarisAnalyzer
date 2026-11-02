@@ -1,13 +1,26 @@
 // Column sets for the planet list's tabs: Overview, Population, Land & resources, Plan.
-import { useEffect, useState } from "react";
-import { db } from "@/db/schema";
-import type { PlanetAction, PlanetRow } from "./actions";
+// Overview carries what drives decisions (fill, open jobs, idle pops, room to build) and
+// colours them only past the thresholds in signals.ts.
+import { GameIcon } from "@/app/icons";
+import type { ActionKind, PlanetAction, PlanetRow } from "./actions";
+import { adviseZones } from "./advice";
+import {
+  AlertsCell,
+  DistrictCount,
+  int,
+  PlanetCell,
+  RoleCell,
+  RoleIcon,
+  SrCell,
+  ZoneIcons,
+} from "./cells";
 import { TRENDS } from "./data";
-import { type Column, TrendCell } from "./PlanetTable";
-import { currentRole, ROLES, roleLabel } from "./roles";
-import { Meter } from "./Sparkline";
-import { savePlan } from "./store";
-import { type Suggestion, suggestRoles } from "./suggest";
+import { DISTRICT_FAMILIES } from "./metrics";
+import { type Column, trendValue } from "./PlanetTable";
+import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
+import { currentRole } from "./roles";
+import { idleLevel, isRipe, openJobsLevel, utilizationLevel } from "./signals";
+import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 
 export type PlanetTab = "overview" | "population" | "land" | "plan";
 
@@ -23,280 +36,256 @@ export interface ColumnContext {
   open: (planetId: string) => void;
   names: Record<string, string>;
   actions: Map<string, PlanetAction[]>;
+  /** Strategic resources to give a column, in order. */
+  srKeys: string[];
+  plan: PlanContext;
 }
 
-const int = (n: number) => Math.round(n).toLocaleString();
+/** Cues the overview already shows as columns; the alerts column leaves them out. */
+const SHOWN_AS_COLUMNS: ActionKind[] = ["idle", "jobsFull", "target", "room", "plan"];
+
 const STRATA: [string, string][] = [
   ["ruler", "Ruler"],
-  ["specialist", "Spec."],
+  ["specialist", "Specialist"],
   ["worker", "Worker"],
 ];
 
-function PlanetCell({ row, ctx }: { row: PlanetRow; ctx: ColumnContext }) {
-  const { p } = row;
-  return (
-    <div className="planet-cell">
-      <button type="button" className="link" onClick={() => ctx.open(p.planetId)}>
-        {p.name}
-      </button>
-      {p.sectorCapital && (
-        <span className="flag" title={`Capital of sector ${p.sector ?? ""}`}>
-          ★
-        </span>
-      )}
-      <div className="muted small" title={p.className}>
-        {p.designationName} · size {p.size}
-        {p.governor && <span title="Governor"> · ⚑ {p.governor}</span>}
-      </div>
-    </div>
-  );
-}
-
-function Badges({ keys, names }: { keys: string[]; names: Record<string, string> }) {
-  if (!keys.length) return <span className="muted">—</span>;
-  return (
-    <span className="badges">
-      {keys.map((k) => (
-        <span key={k} className={`badge res-${k}`}>
-          {names[k] ?? k}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function ActionsCell({ list }: { list: PlanetAction[] | undefined }) {
-  if (!list?.length) return <span className="muted">—</span>;
-  const worst = list.some((a) => a.severity === "warn") ? "warn" : list[0]?.severity;
-  return (
-    <span className={`chip sev-${worst}`} title={list.map((a) => `• ${a.text}`).join("\n")}>
-      {list.length}
-    </span>
-  );
-}
-
-function SuggestionChips({ list }: { list: Suggestion[] }) {
-  if (!list.length) return <span className="muted">—</span>;
-  return (
-    <span className="badges">
-      {list.slice(0, 3).map((s) => (
-        <span key={s.role} className={`chip fit-${s.fit}`} title={s.reasons.join("\n")}>
-          {roleLabel(s.role)}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-export function PlanSelect({ row, playthroughId }: { row: PlanetRow; playthroughId: string }) {
-  return (
-    <select
-      className="plan-select"
-      value={row.plan?.role ?? ""}
-      aria-label={`Plan for ${row.p.name}`}
-      onChange={(e) => void savePlan(playthroughId, row.p.planetId, { role: e.target.value }, db)}
-    >
-      <option value="">No plan yet</option>
-      {ROLES.filter((r) => r.plan).map((r) => (
-        <option key={r.id} value={r.id}>
-          {r.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-export function PlanNotes({ row, playthroughId }: { row: PlanetRow; playthroughId: string }) {
-  const saved = row.plan?.notes ?? "";
-  const [text, setText] = useState(saved);
-  useEffect(() => setText(saved), [saved]);
-  return (
-    <input
-      className="plan-notes"
-      value={text}
-      placeholder="Notes…"
-      aria-label={`Notes for ${row.p.name}`}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => {
-        if (text !== saved) void savePlan(playthroughId, row.p.planetId, { notes: text }, db);
-      }}
-    />
-  );
-}
+const blank = (n: number) => (Math.round(n) ? int(n) : null);
 
 export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
   const planet: Column = {
     key: "planet",
     label: "Planet",
-    render: (r) => <PlanetCell row={r} ctx={ctx} />,
+    className: "pcol",
+    render: (r) => <PlanetCell row={r} open={ctx.open} />,
     sort: (r) => r.p.name,
   };
-  const trend = (key: keyof typeof TRENDS, title?: string): Column => {
-    const def = TRENDS[key];
-    return {
-      key,
-      label: def.label,
-      title,
-      className: "n",
-      render: (r) => <TrendCell row={r} def={def} />,
-      sort: (r) => def.get(r.p, r.m) ?? -1,
-    };
+  const pops: Column = {
+    key: "pops",
+    label: "Pops",
+    icon: "GFX_text_pops",
+    className: "n strong",
+    render: trendValue(TRENDS.pops),
+    sort: (r) => r.p.pops,
+    trend: TRENDS.pops,
   };
-  const housing: Column = {
-    key: "housing",
-    label: "Housing",
+  const utilization: Column = {
+    key: "util",
+    label: "Fill",
+    icon: "GFX_text_housing",
     title:
-      "Housing used ÷ housing. Specialists and robots use half a housing each; pops being assimilated use none.",
-    render: (r) => (
-      <Meter
-        fill={r.m.housingFill}
-        title={`${int(r.p.housingUsed)} of ${int(r.p.housing)} housing used`}
-      />
-    ),
-    sort: (r) => r.m.housingFill ?? -1,
+      "Pops ÷ housing. Growth is fastest around half: green at 40–60%, pale green at 30–70%, amber past 70%, red past 90%.",
+    className: "n",
+    render: (r) => (r.m.utilization === null ? null : `${Math.round(r.m.utilization * 100)}%`),
+    sort: (r) => r.m.utilization ?? -1,
+    level: (r) => utilizationLevel(r.m.utilization),
   };
+  const growth: Column = {
+    key: "growth",
+    label: "Growth",
+    title: "Change in pops last month (hover a value for its causes)",
+    className: "n",
+    render: (r) => (
+      <span
+        title={Object.entries(r.p.growthBy)
+          .map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v}`)
+          .join("\n")}
+      >
+        {trendValue(TRENDS.growth, true)(r)}
+      </span>
+    ),
+    sort: (r) => r.p.growth,
+    trend: TRENDS.growth,
+  };
+  const openJobs: Column = {
+    key: "openJobs",
+    label: "Open jobs",
+    icon: "GFX_text_job",
+    title: "Jobs nobody works. Under 200: build the next building or zone. Over 600: hold off.",
+    className: "n",
+    render: trendValue(TRENDS.openJobs),
+    sort: (r) => r.m.openJobs,
+    trend: TRENDS.openJobs,
+    level: (r) => openJobsLevel(r.m.openJobs),
+  };
+  const idle: Column = {
+    key: "idle",
+    label: "Idle",
+    icon: "GFX_text_job_unemployment",
+    title: "Civilians and unemployed: build jobs here or resettle them. Red from 200.",
+    className: "n",
+    render: trendValue(TRENDS.idle, true),
+    sort: (r) => r.m.idle,
+    trend: TRENDS.idle,
+    level: (r) => idleLevel(r.m.idle),
+  };
+  const free: Column = {
+    key: "free",
+    label: "Free districts",
+    icon: "GFX_text_districtadd",
+    iconOnly: true,
+    title:
+      "Free district slots, estimated: planet size plus deposits, minus what's built (capital, habitat and tech bonuses aren't in the save). Highlighted with few open jobs: room to grow.",
+    className: "n",
+    render: (r) => blank(r.m.freeDistricts),
+    sort: (r) => r.m.freeDistricts,
+    level: (r) => (r.m.freeDistricts > 0 && isRipe(r.m) ? "act" : null),
+  };
+  const slots: Column = {
+    key: "slots",
+    label: "Open building slots",
+    icon: "GFX_text_building",
+    iconOnly: true,
+    title:
+      "Empty building slots in the zones built (3 per specialization zone). Highlighted with few open jobs.",
+    className: "n",
+    render: (r) => blank(r.m.openSlots),
+    sort: (r) => r.m.openSlots,
+    level: (r) => (r.m.openSlots > 0 && isRipe(r.m) ? "act" : null),
+  };
+  const sr: Column[] = ctx.srKeys.map((key) => ({
+    key: `sr:${key}`,
+    label: ctx.names[key] ?? key,
+    icon: `res:${key}`,
+    iconOnly: true,
+    title: `${ctx.names[key] ?? key}: output a month, a dot per deposit (hollow: not extracted)`,
+    className: "n sr-col",
+    render: (r) => <SrCell row={r} sr={key} name={ctx.names[key] ?? key} />,
+    sort: (r) => (r.p.produces[key] ?? 0) + (r.m.srDeposits[key] ?? 0) / 100,
+  }));
+  const alerts = (skip: ActionKind[]): Column => ({
+    key: "alerts",
+    label: "Alerts",
+    title: "Hover an icon for what needs doing",
+    render: (r) => <AlertsCell list={ctx.actions.get(r.p.planetId)} skip={skip} />,
+    sort: (r) => (ctx.actions.get(r.p.planetId) ?? []).filter((a) => !skip.includes(a.kind)).length,
+  });
 
   switch (tab) {
     case "overview":
       return [
         planet,
         {
-          key: "plan",
-          label: "Plan",
-          render: (r) => (r.plan?.role ? roleLabel(r.plan.role) : <span className="muted">—</span>),
+          key: "role",
+          label: "Role",
+          title: "The plan's role (dimmed: no plan, so what it's set up as). Amber: they differ.",
+          render: (r) => <RoleCell row={r} />,
+          sort: (r) => r.plan?.role || currentRole(r.p),
         },
-        trend("pops"),
-        housing,
-        trend("openJobs", "Jobs nobody works yet"),
-        trend("idle", "Civilians and unemployed: pops with nothing to do"),
-        trend("growth", "Change in pops last month"),
-        trend("stability"),
-        {
-          key: "districts",
-          label: "Districts",
-          title:
-            "Built, and roughly how many more fit (planet size plus deposits; capital, habitat and tech bonuses aren't in the save)",
-          className: "n",
-          render: (r) => `${r.m.builtDistricts} · ≈${r.m.freeDistricts} free`,
-          sort: (r) => r.m.freeDistricts,
-        },
-        {
-          key: "sr",
-          label: "Strategic",
-          render: (r) => <Badges keys={r.m.strategic} names={ctx.names} />,
-        },
-        {
-          key: "actions",
-          label: "Cues",
-          className: "n",
-          render: (r) => <ActionsCell list={ctx.actions.get(r.p.planetId)} />,
-          sort: (r) => ctx.actions.get(r.p.planetId)?.length ?? 0,
-        },
+        pops,
+        utilization,
+        growth,
+        openJobs,
+        idle,
+        free,
+        slots,
+        ...sr,
+        alerts(SHOWN_AS_COLUMNS),
       ];
     case "population":
       return [
         planet,
-        trend("pops"),
-        housing,
-        trend("growth"),
+        pops,
+        utilization,
+        growth,
+        ...STRATA.map(
+          ([s, label]): Column => ({
+            key: `open:${s}`,
+            label: `Open ${label.toLowerCase()}`,
+            className: "n",
+            render: (r) => blank(r.m.openByStratum[s] ?? 0),
+            sort: (r) => r.m.openByStratum[s] ?? 0,
+          }),
+        ),
+        idle,
         {
-          key: "growthBy",
-          label: "Growth by cause",
-          className: "compact",
-          render: (r) =>
-            Object.entries(r.p.growthBy)
-              .map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v}`)
-              .join(" · ") || <span className="muted">—</span>,
-        },
-        trend("openJobs"),
-        {
-          key: "openBy",
-          label: "Open by stratum",
-          className: "compact",
-          render: (r) =>
-            STRATA.filter(([s]) => r.m.openByStratum[s])
-              .map(([s, label]) => `${label} ${int(r.m.openByStratum[s] ?? 0)}`)
-              .join(" · ") || <span className="muted">—</span>,
-        },
-        trend("idle"),
-        {
-          key: "kinds",
-          label: "Organic / robot / machine",
+          key: "idleRobots",
+          label: "Idle robots",
           className: "n",
-          render: (r) =>
-            ["organic", "robot", "machine"].map((k) => int(r.m.byKind[k] ?? 0)).join(" / "),
-          sort: (r) => (r.m.byKind.robot ?? 0) + (r.m.byKind.machine ?? 0),
+          render: (r) => blank(r.m.idleRobots),
+          sort: (r) => r.m.idleRobots,
         },
+        ...(["organic", "robot", "machine"] as const).map(
+          (k): Column => ({
+            key: `kind:${k}`,
+            label: k[0]?.toUpperCase() + k.slice(1),
+            className: "n",
+            render: (r) => blank(r.m.byKind[k] ?? 0),
+            sort: (r) => r.m.byKind[k] ?? 0,
+          }),
+        ),
         {
           key: "species",
           label: "Main species",
+          className: "nowrap",
           render: (r) => {
             const by = new Map<string, number>();
             for (const g of r.p.groups) by.set(g.species, (by.get(g.species) ?? 0) + g.pops);
-            return [...by]
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 3)
-              .map(([s, n]) => `${s} ${int(n)}`)
-              .join(" · ");
+            const list = [...by].sort((a, b) => b[1] - a[1]);
+            const [top] = list;
+            if (!top || !r.p.pops) return null;
+            const tip = list.map(([s, n]) => `${s} ${int(n)}`).join("\n");
+            return (
+              <span title={tip}>
+                {top[0]} <span className="muted">{Math.round((top[1] / r.p.pops) * 100)}%</span>
+                {list.length > 1 && <span className="muted small"> +{list.length - 1}</span>}
+              </span>
+            );
           },
         },
       ];
     case "land":
       return [
         planet,
+        ...DISTRICT_FAMILIES.map(
+          (f): Column => ({
+            key: `d:${f}`,
+            label: FAMILY_NAME[f][0]?.toUpperCase() + FAMILY_NAME[f].slice(1),
+            icon: `district:district_${f}`,
+            title: `${FAMILY_NAME[f]} districts built, and the cap the deposits set`,
+            className: "n",
+            render: (r) => <DistrictCount {...r.m.families[f]} />,
+            sort: (r) => r.m.families[f].built,
+          }),
+        ),
         {
-          key: "districtList",
-          label: "Districts (built / deposit cap)",
-          render: (r) => (
-            <span className="badges">
-              {r.p.districts.map((d) => (
-                <span key={d.type} className="chip plain" title={d.type}>
-                  {d.name.replace(/ District$/, "")} {d.built}
-                  {d.cap !== null ? `/${d.cap}` : ""}
-                </span>
-              ))}
-            </span>
-          ),
+          key: "otherDistricts",
+          label: "Other districts",
+          render: (r) =>
+            r.m.otherDistricts.length ? (
+              <span className="chips">
+                {r.m.otherDistricts.map((d) => (
+                  <span key={d.type} className="dchip" title={d.name}>
+                    <GameIcon id={`district:${d.type}`} title={d.name} fallback={d.name} />
+                    <DistrictCount built={d.built} cap={d.cap} />
+                  </span>
+                ))}
+              </span>
+            ) : null,
         },
-        trend("districts"),
-        {
-          key: "free",
-          label: "Free slots",
-          title: "Estimated: planet size plus deposits, minus what's built",
-          className: "n",
-          render: (r) => `≈${r.m.freeDistricts}`,
-          sort: (r) => r.m.freeDistricts,
-        },
+        free,
+        slots,
         {
           key: "zones",
           label: "Zones",
-          render: (r) =>
-            r.p.zones.map((z) => (z.count > 1 ? `${z.name} ×${z.count}` : z.name)).join(", ") || (
-              <span className="muted">—</span>
-            ),
+          title: "Specializations in place (□: an empty slot)",
+          render: (r) => <ZoneIcons slots={r.p.zoneSlots ?? []} zones={ctx.plan.zones} />,
         },
-        {
-          key: "sr",
-          label: "Strategic",
-          render: (r) => <Badges keys={r.m.strategic} names={ctx.names} />,
-        },
+        ...sr,
         {
           key: "boosts",
-          label: "Deposits boost",
-          render: (r) => (
-            <Badges keys={r.m.boosts.filter((b) => !r.m.strategic.includes(b))} names={ctx.names} />
-          ),
-        },
-        {
-          key: "net",
-          label: "Main output (net / month)",
-          render: (r) =>
-            Object.entries(r.p.net)
-              .filter(([, v]) => v > 0)
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 3)
-              .map(([k, v]) => `${ctx.names[k] ?? k} +${int(v)}`)
-              .join(" · ") || <span className="muted">—</span>,
+          label: "Deposit bonuses",
+          title: "Resources other deposits boost",
+          render: (r) => {
+            const keys = r.m.boosts.filter((b) => !r.m.srDeposits[b]);
+            return keys.length ? (
+              <span className="chips">
+                {keys.map((k) => (
+                  <GameIcon key={k} id={`res:${k}`} title={ctx.names[k] ?? k} fallback={k} />
+                ))}
+              </span>
+            ) : null;
+          },
         },
       ];
     case "plan":
@@ -304,8 +293,11 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
         planet,
         {
           key: "now",
-          label: "Set up as",
-          render: (r) => `${r.p.designationName} (${roleLabel(currentRole(r.p))})`,
+          label: "Now",
+          title: "What the designation sets it up as",
+          render: (r) => (
+            <RoleIcon role={currentRole(r.p)} title={`Set up as ${r.p.designationName}`} />
+          ),
           sort: (r) => currentRole(r.p),
         },
         {
@@ -315,9 +307,22 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
           sort: (r) => r.plan?.role ?? "",
         },
         {
-          key: "suggest",
-          label: "Suits (hover for why)",
-          render: (r) => <SuggestionChips list={suggestRoles(r.p, r.m, ctx.names)} />,
+          key: "suits",
+          label: "Suits",
+          title: "Roles its size, deposits and strategic resources favour. Hover for why.",
+          render: (r) => <SuggestionIcons list={suggestRoles(r.p, r.m, ctx.plan)} />,
+        },
+        {
+          key: "zones",
+          label: "Zones to build",
+          title:
+            "Per district type, the specialization to pick. Outlined: change it; dimmed: already in place. Hover for why.",
+          render: (r) => (
+            <ZoneAdviceCell
+              list={adviseZones(r.p, r.m, r.plan?.role, suggestRoles(r.p, r.m, ctx.plan), ctx.plan)}
+              ctx={ctx.plan}
+            />
+          ),
         },
         {
           key: "notes",

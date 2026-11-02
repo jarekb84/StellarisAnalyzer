@@ -63,6 +63,49 @@ export const ROLE_RESOURCE: Partial<Record<RoleId, string>> = {
   food: "food",
 };
 
+/** Roles that live in city districts, through the zone in their specialization slots. */
+export const CITY_ROLES: RoleId[] = [
+  "physics",
+  "society",
+  "engineering",
+  "alloys",
+  "consumer_goods",
+  "unity",
+  "trade",
+];
+
+/** The city zone a role builds (zone keys from common/zones). */
+export const ROLE_ZONE: Partial<Record<RoleId, string>> = {
+  physics: "zone_research_physics",
+  society: "zone_research_society",
+  engineering: "zone_research_engineering",
+  research: "zone_research",
+  alloys: "zone_foundry",
+  consumer_goods: "zone_factory",
+  unity: "zone_unity",
+  trade: "zone_trade",
+  fortress: "zone_fortress",
+};
+
+/** Icon ids (see app/icons.tsx): the resource a role makes, or its zone's icon. */
+export const ROLE_ICON: Record<RoleId, string> = {
+  physics: "res:physics_research",
+  society: "res:society_research",
+  engineering: "res:engineering_research",
+  research: "GFX_district_specialization_research",
+  alloys: "res:alloys",
+  consumer_goods: "res:consumer_goods",
+  unity: "res:unity",
+  trade: "res:trade",
+  minerals: "res:minerals",
+  energy: "res:energy",
+  food: "res:food",
+  strategic: "GFX_resource_strategic",
+  fortress: "GFX_district_specialization_fortress",
+  capital: "GFX_text_stability",
+  other: "",
+};
+
 /** Biggest research field this planet produces, if it produces any. */
 export function mainResearchField(p: PlanetRecord): ResearchField | null {
   let best: ResearchField | null = null;

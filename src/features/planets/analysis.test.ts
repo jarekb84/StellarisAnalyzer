@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { ZoneInfo } from "@/gamedata/zones";
 import { planetActions } from "./actions";
+import { adviseZones } from "./advice";
 import { compareWith, gameYears, series } from "./history";
 import { planetMetrics } from "./metrics";
 import { currentRole } from "./roles";
+import { idleLevel, isRipe, openJobsLevel, utilizationLevel } from "./signals";
 import { suggestRoles } from "./suggest";
 import type { PlanetRecord, PlanetSnapshot } from "./types";
 
@@ -108,37 +111,144 @@ describe("planetMetrics", () => {
   });
 });
 
+const zone = (over: Partial<ZoneInfo>): ZoneInfo => ({
+  name: "",
+  sets: ["urban"],
+  buildingSets: [],
+  slots: 3,
+  produces: [],
+  consumes: [],
+  icon: "",
+  ...over,
+});
+const ZONES = new Map<string, ZoneInfo>([
+  ["zone_research_physics", zone({ consumes: ["volatile_motes"] })],
+  ["zone_research_society", zone({ consumes: ["exotic_gases"] })],
+  ["zone_research_engineering", zone({ consumes: ["rare_crystals"] })],
+  ["zone_foundry", zone({ consumes: ["volatile_motes"] })],
+  ["zone_factory", zone({ consumes: ["rare_crystals"] })],
+  ["zone_food", zone({ sets: ["food"] })],
+  ["zone_exotic_gases", zone({ sets: ["food"], produces: ["exotic_gases"] })],
+  ["zone_energy", zone({ sets: ["energy"] })],
+  ["zone_minerals", zone({ sets: ["minerals"] })],
+]);
+const CTX = { names: NAMES, zones: ZONES };
+const fumingBog = {
+  type: "d_fuming_bog",
+  name: "Fuming Bog",
+  count: 1,
+  category: "deposit_cat_rare_resource",
+  boosts: ["exotic_gases"],
+};
+
 describe("suggestRoles", () => {
-  it("pairs a strategic resource with the research field whose labs use it", () => {
-    const p = planet({
-      planetId: "1",
-      designation: "col_mining",
-      deposits: [
-        {
-          type: "d_dust_desert",
-          name: "Dust Desert",
-          count: 1,
-          category: "deposit_cat_rare_resource",
-          boosts: ["volatile_motes"],
-        },
-      ],
-    });
-    const top = suggestRoles(p, planetMetrics(p, STRATEGIC), NAMES);
-    const physics = top.find((s) => s.role === "physics");
-    expect(physics?.reasons.join(" ")).toMatch(/Volatile Motes/);
-    expect(top.find((s) => s.role === "society")?.score ?? 0).toBeLessThan(physics?.score ?? 0);
+  it("pairs a strategic deposit with the city role whose zone consumes it", () => {
+    const p = planet({ planetId: "1", designation: "col_mining", deposits: [fumingBog] });
+    const top = suggestRoles(p, planetMetrics(p, STRATEGIC), CTX);
+    const society = top.find((s) => s.role === "society");
+    expect(society?.reasons.join(" ")).toMatch(/Fuming Bog.*Exotic Gases/);
+    expect(top.find((s) => s.role === "physics")?.score ?? 0).toBeLessThan(society?.score ?? 0);
   });
 
-  it("favours big worlds for industry and deposit-rich ones for their rural district", () => {
-    const big = planet({ planetId: "1", size: 22, designation: "col_foundry" });
-    expect(suggestRoles(big, planetMetrics(big, STRATEGIC), NAMES)[0]?.role).toBe("alloys");
+  it("ignores what's already built: zones, buildings and the designation", () => {
+    const bare = planet({ planetId: "1", size: 14 });
+    const built = planet({
+      planetId: "1",
+      size: 14,
+      designation: "col_research",
+      zones: [{ type: "zone_research_physics", name: "Physics", count: 2 }],
+      buildings: [{ type: "building_physics_lab_1", name: "Lab", count: 3 }],
+    });
+    const scores = (p: PlanetRecord) =>
+      suggestRoles(p, planetMetrics(p, STRATEGIC), CTX).map((s) => [s.role, s.score]);
+    expect(scores(built)).toEqual(scores(bare));
+  });
+
+  it("favours deposit-rich worlds for their rural district", () => {
     const mining = planet({
       planetId: "2",
       size: 10,
-      designation: "col_mining",
       districts: [{ type: "district_mining", name: "Mining", built: 1, cap: 9 }],
     });
-    expect(suggestRoles(mining, planetMetrics(mining, STRATEGIC), NAMES)[0]?.role).toBe("minerals");
+    expect(suggestRoles(mining, planetMetrics(mining, STRATEGIC), CTX)[0]?.role).toBe("minerals");
+  });
+});
+
+describe("adviseZones", () => {
+  it("extracts gases in agriculture districts and builds the zone that uses them in the city", () => {
+    const p = planet({
+      planetId: "1",
+      size: 18,
+      deposits: [fumingBog],
+      districts: [
+        { type: "district_city", name: "City", built: 8, cap: null },
+        { type: "district_farming", name: "Farming", built: 2, cap: 7 },
+      ],
+      zoneSlots: [
+        { district: "district_city", zone: "zone_default", name: "Gov", buildings: 6, slots: 6 },
+        {
+          district: "district_city",
+          zone: "zone_research_physics",
+          name: "Physics",
+          buildings: 1,
+          slots: 3,
+        },
+        { district: "district_city", zone: "", name: "", buildings: 0, slots: 0 },
+        { district: "district_farming", zone: "zone_food", name: "Food", buildings: 0, slots: 3 },
+      ],
+    });
+    const m = planetMetrics(p, STRATEGIC);
+    const advice = adviseZones(p, m, undefined, suggestRoles(p, m, CTX), CTX);
+    const city = advice.find((a) => a.family === "city");
+    expect(city).toMatchObject({ zone: "zone_research_society", count: 2, done: false });
+    expect(city?.now).toEqual(["Physics", "empty"]);
+    expect(advice.find((a) => a.family === "farming")).toMatchObject({
+      zone: "zone_exotic_gases",
+      done: false,
+    });
+  });
+
+  it("follows the plan for the city and keeps plain zones without a strategic deposit", () => {
+    const p = planet({
+      planetId: "1",
+      districts: [{ type: "district_generator", name: "Gen", built: 3, cap: 5 }],
+    });
+    const m = planetMetrics(p, STRATEGIC);
+    const advice = adviseZones(p, m, "alloys", [], CTX);
+    expect(advice.map((a) => [a.family, a.zone])).toEqual([
+      ["city", "zone_foundry"],
+      ["generator", "zone_energy"],
+    ]);
+  });
+});
+
+describe("signals", () => {
+  it("colours fill around the growth sweet spot and open jobs by what to do", () => {
+    expect([0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(utilizationLevel)).toEqual([
+      "dim",
+      "fair",
+      "good",
+      "fair",
+      "warn",
+      "bad",
+    ]);
+    expect([150, 400, 700, 1200].map(openJobsLevel)).toEqual(["act", null, "warn", "over"]);
+    expect([0, 50, 250].map(idleLevel)).toEqual([null, "dim", "bad"]);
+  });
+
+  it("finds worlds with room to build and few open jobs", () => {
+    const p = planet({
+      planetId: "1",
+      pops: 2000,
+      housing: 4000,
+      zoneSlots: [
+        { district: "district_city", zone: "zone_trade", name: "T", buildings: 1, slots: 3 },
+      ],
+    });
+    const m = planetMetrics(p, STRATEGIC);
+    expect(m.utilization).toBe(0.5);
+    expect(m.openSlots).toBe(2);
+    expect(isRipe(m)).toBe(true);
   });
 });
 
@@ -187,6 +297,25 @@ describe("planetActions", () => {
     expect(texts.some((t) => t.startsWith("Housing 98% full"))).toBe(true);
     expect(texts.some((t) => t.includes("has no governor"))).toBe(true);
     expect(texts.some((t) => t.startsWith("Planned for Alloys"))).toBe(true);
+  });
+});
+
+describe("planetActions on jobs", () => {
+  it("flags enforcers where crime is low, and soldiers", () => {
+    const p = planet({
+      planetId: "1",
+      crime: 5,
+      jobs: [
+        { type: "enforcer", name: "Enforcer", stratum: "specialist", filled: 200, max: 200 },
+        { type: "soldier", name: "Soldier", stratum: "worker", filled: 100, max: 100 },
+      ],
+    });
+    const kinds = planetActions([rowOf(p)]).map((a) => a.kind);
+    expect(kinds).toContain("enforcers");
+    expect(kinds).toContain("soldiers");
+    expect(planetActions([rowOf({ ...p, crime: 40 })]).map((a) => a.kind)).not.toContain(
+      "enforcers",
+    );
   });
 });
 

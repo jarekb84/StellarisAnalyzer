@@ -1,18 +1,19 @@
 /**
- * Which roles a planet suits, with the reasons. A heuristic, not the game's AI:
+ * Which roles a planet suits, from what it has rather than what's built on it. A heuristic,
+ * not the game's AI; the planet's current setup is what you check these against, so nothing
+ * already built (zones, buildings, designation) counts.
  *
- * - Size matters most for alloys and consumer goods (more city districts and zones),
- *   a lot for research, less for unity.
- * - Minerals, energy and food depend on the rural district capacity the deposits give.
- * - A strategic resource deposit pairs with the research field whose labs consume it:
- *   physics labs run on volatile motes, biolabs (society) on exotic gases, engineering
- *   facilities on rare crystals (common/buildings/05_research_buildings.txt).
- * - Deposits that boost a resource, relic worlds, matching buildings and zones, and
- *   good habitability (unity) add to the score.
- * - What the planet is already set up as gets a bonus: rebuilding a world costs a lot.
+ * - Size: city roles (research, industry, unity, trade) need room for city districts.
+ * - Rural room: deposits add districts of their type; minerals, energy and food follow it.
+ * - Strategic resources: the deposit lets one rural district extract it (gases in
+ *   agriculture, motes in generator, crystals in mining districts), and the city role whose
+ *   zone's buildings consume it pairs with it: supply and demand on the same world. Both
+ *   come from the install's zone definitions (`ZoneInfo.produces`, `.consumes`).
+ * - Deposits that boost a resource (alien pets → unity), relic worlds (research).
  */
+import type { ZoneInfo } from "@/gamedata/zones";
 import { districtCap, type PlanetMetrics } from "./metrics";
-import { currentRole, RESEARCH_FIELDS, type ResearchField, type RoleId } from "./roles";
+import { CITY_ROLES, RESEARCH_FIELDS, ROLE_RESOURCE, ROLE_ZONE, type RoleId } from "./roles";
 import type { PlanetRecord } from "./types";
 
 export interface Suggestion {
@@ -22,27 +23,48 @@ export interface Suggestion {
   reasons: string[];
 }
 
-/** The strategic resource each research field's labs consume. */
-export const LAB_RESOURCE: Record<ResearchField, string> = {
-  physics: "volatile_motes",
-  society: "exotic_gases",
-  engineering: "rare_crystals",
+export interface PlanContext {
+  names: Record<string, string>;
+  /** Zone definitions from the install; empty when the game data predates zones. */
+  zones: ReadonlyMap<string, ZoneInfo>;
+}
+
+/** Each rural district family, the zone set its specialization slot takes, and its resource. */
+export const RURAL: { family: "farming" | "generator" | "mining"; slot: string; key: string }[] = [
+  { family: "farming", slot: "food", key: "food" },
+  { family: "generator", slot: "energy", key: "energy" },
+  { family: "mining", slot: "minerals", key: "minerals" },
+];
+
+const FAMILY_RE = { farming: /farming|food/, generator: /generator|energy/, mining: /mining/ };
+export const FAMILY_NAME = {
+  city: "city",
+  farming: "agriculture",
+  generator: "generator",
+  mining: "mining",
 };
 
-const LAB_BUILDING: Record<ResearchField, RegExp> = {
-  physics: /physics_lab/,
-  society: /biolab/,
-  engineering: /engineering_facility/,
-};
+/** Names of the deposits that yield a resource: "Fuming Bog", "Dust Desert ×2". */
+export function depositNames(p: PlanetRecord, resource: string): string {
+  return p.deposits
+    .filter((d) => d.boosts.includes(resource))
+    .map((d) => (d.count > 1 ? `${d.name} ×${d.count}` : d.name))
+    .join(", ");
+}
 
-const has = (rows: { type: string; count: number }[], re: RegExp) =>
-  rows.filter((r) => re.test(r.type)).reduce((n, r) => n + r.count, 0);
+/** The rural zone that extracts a resource, and the district family it goes in. */
+export function extractionZone(
+  zones: ReadonlyMap<string, ZoneInfo>,
+  resource: string,
+  only?: (typeof RURAL)[number],
+): { zone: string; rural: (typeof RURAL)[number] } | null {
+  for (const r of only ? [only] : RURAL)
+    for (const [key, z] of zones)
+      if (z.sets.includes(r.slot) && z.produces.includes(resource)) return { zone: key, rural: r };
+  return null;
+}
 
-export function suggestRoles(
-  p: PlanetRecord,
-  m: PlanetMetrics,
-  names: Record<string, string>,
-): Suggestion[] {
+export function suggestRoles(p: PlanetRecord, m: PlanetMetrics, ctx: PlanContext): Suggestion[] {
   const out = new Map<RoleId, { score: number; reasons: string[] }>();
   const add = (role: RoleId, points: number, reason: string) => {
     const s = out.get(role) ?? { score: 0, reasons: [] };
@@ -50,79 +72,55 @@ export function suggestRoles(
     s.reasons.push(reason);
     out.set(role, s);
   };
-  const name = (key: string) => names[key] ?? key;
-  const large = p.size >= 18;
-  const medium = p.size >= 12;
+  const name = (key: string) => ctx.names[key] ?? key;
   const sizeText = `size ${p.size}`;
 
-  // Industry: wants room for city districts and their zones.
-  for (const [role, key, building, zone] of [
-    ["alloys", "alloys", /building_foundry/, /zone_foundry|zone_industrial/],
-    ["consumer_goods", "consumer_goods", /building_factory/, /zone_factory|zone_industrial/],
-  ] as const) {
-    if (large) add(role, 30, `Large world (${sizeText})`);
-    else if (medium) add(role, 12, `Medium world (${sizeText})`);
-    if (m.boosts.includes(key)) add(role, 25, `A deposit boosts ${name(key)}`);
-    const b = has(p.buildings, building);
-    if (b) add(role, Math.min(20, b * 4), `${b} ${name(key)} building(s) already`);
-    if (has(p.zones, zone)) add(role, 10, "Has a matching zone");
+  for (const role of CITY_ROLES) {
+    if (p.size >= 18) add(role, 20, `Large world (${sizeText}): room for city districts`);
+    else if (p.size >= 12) add(role, 10, `Medium world (${sizeText})`);
+    const zone = ctx.zones.get(ROLE_ZONE[role] ?? "");
+    const fuel = zone?.consumes[0];
+    if (fuel && m.srDeposits[fuel])
+      add(
+        role,
+        30,
+        `${depositNames(p, fuel)}: its ${name(fuel)} feeds this zone's buildings, on the same world`,
+      );
+    const res = ROLE_RESOURCE[role];
+    if (res && m.boosts.includes(res)) add(role, 30, `A deposit boosts ${name(res)}`);
+    if (/relic/.test(p.planetClass) && RESEARCH_FIELDS.includes(role as never))
+      add(role, 20, "Relic world: research bonuses");
   }
 
-  // Research, per field.
-  for (const f of RESEARCH_FIELDS) {
-    const role = f;
-    if (large) add(role, 18, `Large world (${sizeText})`);
-    else if (medium) add(role, 10, `Medium world (${sizeText})`);
-    if (m.boosts.includes(`${f}_research`))
-      add(role, 30, `A deposit boosts ${name(`${f}_research`)}`);
-    const sr = LAB_RESOURCE[f];
-    if (m.strategic.includes(sr))
-      add(role, 25, `Has ${name(sr)}: ${f} labs run on it, so supply and demand sit together`);
-    if (/relic/.test(p.planetClass)) add(role, 20, "Relic world: research bonuses");
-    const labs = has(p.buildings, LAB_BUILDING[f]);
-    if (labs) add(role, Math.min(20, labs * 8), `${labs} ${f} lab(s) already`);
-    if (has(p.zones, new RegExp(`zone_research_${f}`))) add(role, 10, `Has a ${f} research zone`);
-  }
-
-  // Unity: habitability and unity boosts.
-  if (m.habitability >= 0.9)
-    add("unity", 20, `High habitability (${Math.round(m.habitability * 100)}%)`);
-  if (medium) add("unity", 10, `Room to grow (${sizeText})`);
-  if (m.boosts.includes("unity")) add("unity", 30, `A deposit boosts ${name("unity")}`);
-  if (has(p.zones, /zone_unity/)) add("unity", 10, "Has a unity zone");
-
-  if (m.boosts.includes("trade")) add("trade", 30, `A deposit boosts ${name("trade")}`);
-  if (has(p.zones, /zone_trade/)) add("trade", 10, "Has a trade zone");
-
-  // Rural: district capacity from deposits.
-  for (const [role, family, key] of [
-    ["minerals", /mining/, "minerals"],
-    ["energy", /generator|energy/, "energy"],
-    ["food", /farming|food|agri/, "food"],
-  ] as const) {
-    const { cap, built } = districtCap(p, family);
+  for (const r of RURAL) {
+    const role = r.key as RoleId;
+    const { cap, built } = districtCap(p, FAMILY_RE[r.family]);
     if (cap >= 3)
-      add(role, Math.min(45, cap * 5), `Room for ${cap} ${name(key)} districts (${built} built)`);
-    if (m.boosts.includes(key)) add(role, 15, `A deposit boosts ${name(key)}`);
+      add(
+        role,
+        Math.min(45, cap * 5),
+        `Room for ${cap} ${FAMILY_NAME[r.family]} districts (${built} built)`,
+      );
+    if (m.boosts.includes(r.key)) add(role, 15, `A deposit boosts ${name(r.key)}`);
   }
 
-  if (m.strategic.length >= 2)
-    add("strategic", 20 + 10 * m.strategic.length, `${m.strategic.map(name).join(", ")} deposits`);
-  else if (m.strategic.length === 1)
-    add("strategic", 15, `${name(m.strategic[0] as string)} deposit`);
-
-  const current = currentRole(p);
-  const existing = out.get(current);
-  if (existing) {
-    existing.score += 15;
-    existing.reasons.push(`Already set up as ${p.designationName}`);
+  for (const sr of Object.keys(m.srDeposits)) {
+    const ex = extractionZone(ctx.zones, sr);
+    const room = ex ? districtCap(p, FAMILY_RE[ex.rural.family]).cap : 0;
+    add(
+      "strategic",
+      15 + Math.min(20, room * 2),
+      ex
+        ? `${depositNames(p, sr)}: up to ${room} ${FAMILY_NAME[ex.rural.family]} districts can extract ${name(sr)}`
+        : `${depositNames(p, sr)} (${name(sr)})`,
+    );
   }
 
   return [...out]
     .map(([role, s]) => ({
       role,
       score: s.score,
-      fit: s.score >= 60 ? "strong" : s.score >= 35 ? "good" : "possible",
+      fit: s.score >= 50 ? "strong" : s.score >= 30 ? "good" : "possible",
       reasons: s.reasons,
     }))
     .filter((s) => s.score >= 20)

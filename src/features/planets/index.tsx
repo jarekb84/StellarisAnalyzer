@@ -47,7 +47,7 @@ function PlanetsView(props: FeatureProps) {
           <PlanetDetail
             row={row}
             playthroughId={props.playthroughId}
-            names={data.names}
+            plan={data.plan}
             actions={actions.filter((a) => a.planetId === row.p.planetId)}
             back={() => props.go("")}
           />

@@ -88,19 +88,22 @@ test("load game data, import saves, read planets, a battle and a species", async
   await expect(page.locator(".planets-page h2")).toContainText("Planets", { timeout: 10_000 });
   await expect(page.locator("table.planets tbody tr").nth(1)).toBeVisible();
   await expect(page.locator(".spark svg").first()).toBeVisible();
+  await expect(page.locator("table.planets img.gicon").first()).toBeVisible();
+  await expect(page.locator("table.planets .sr").first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, "2-planets.png") });
   await page.getByRole("tab", { name: "Population" }).click();
   await page.screenshot({ path: join(SHOTS, "3-population.png") });
   await page.getByRole("tab", { name: "Land & resources" }).click();
   await page.screenshot({ path: join(SHOTS, "4-land.png") });
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.locator("select.plan-select").first().selectOption("unity");
+  await expect(page.locator(".advice .zone").first()).toBeVisible();
+  await page.locator(".plan-pick select").first().selectOption("unity");
   await expect(page.locator(".balance")).toContainText("Unity");
   await page.screenshot({ path: join(SHOTS, "5-plan.png") });
 
-  await page.locator(".planet-cell button").first().click();
+  await page.locator(".pname").first().click();
   await expect(page.locator(".planet-detail h2")).toBeVisible();
-  await expect(page.locator(".planet-detail select.plan-select")).toHaveValue("unity");
+  await expect(page.locator(".planet-detail .plan-pick select")).toHaveValue("unity");
   await page.screenshot({ path: join(SHOTS, "6-planet.png"), fullPage: true });
 
   // Battles: import a save that still has one, open the newest battle, then a species.

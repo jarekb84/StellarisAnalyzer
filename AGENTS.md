@@ -34,16 +34,16 @@ folder, not a rewrite.
 
 ## Layout
 
-| Path                   | Owns                                                                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`             | The shell: playthrough, import buttons, tool tabs, routing (`#<tool>/<path>`), Setup. `feature.ts` is the tool contract; `features.ts` lists the tools.                    |
-| `src/features/<tool>/` | One tool: `extract.ts` (save → records), `store.ts`, `types.ts`, pure analysis modules with tests, `index.tsx` (the `Feature`: Nav, Main, afterImport), its views and CSS. |
-| `src/parse/`           | `pdx.ts` (Clausewitz reader), `gamestate.ts` (one opened save: sections, lazy tables, meta, player), `save.ts` (runs every tool's extractor).                              |
-| `src/gamedata/`        | The install folder: localisation, component templates, deposits, jobs, resources, icons. Read generically from game files, cached in IndexedDB.                            |
-| `src/db/`              | Dexie schema, the import transaction (`store.ts`), backup.                                                                                                                 |
-| `src/import/`          | The parse worker and the importer. `src/fs/`: the save-games folder handle.                                                                                                |
-| `e2e/`                 | Playwright smoke test against the real install and saves.                                                                                                                  |
-| `tools/`               | Repo checks (`check-size.mjs`).                                                                                                                                            |
+| Path                   | Owns                                                                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`             | The shell: playthrough, import buttons, tool tabs, routing (`#<tool>/<path>`), Setup, game icons (`icons.tsx`). `feature.ts` is the tool contract; `features.ts` lists the tools. |
+| `src/features/<tool>/` | One tool: `extract.ts` (save → records), `store.ts`, `types.ts`, pure analysis modules with tests, `index.tsx` (the `Feature`: Nav, Main, afterImport), its views and CSS.        |
+| `src/parse/`           | `pdx.ts` (Clausewitz reader), `gamestate.ts` (one opened save: sections, lazy tables, meta, player), `save.ts` (runs every tool's extractor).                                     |
+| `src/gamedata/`        | The install folder: localisation, component templates, deposits, jobs, resources, zones and buildings, icons. Read generically from game files, cached in IndexedDB.              |
+| `src/db/`              | Dexie schema, the import transaction (`store.ts`), backup.                                                                                                                        |
+| `src/import/`          | The parse worker and the importer. `src/fs/`: the save-games folder handle.                                                                                                       |
+| `e2e/`                 | Playwright smoke test against the real install and saves.                                                                                                                         |
+| `tools/`               | Repo checks (`check-size.mjs`).                                                                                                                                                   |
 
 ## Adding a tool
 
@@ -67,11 +67,28 @@ folder, not a rewrite.
   formats; numbers like open jobs, cues and suggestions come from tested modules
   (`metrics.ts`, `actions.ts`, `suggest.ts`).
 - **Say what's estimated.** When the save doesn't record something (fleet power at battle start,
-  a planet's real district cap), compute the closest honest number, label it (≈, "estimate") and
-  say why in its tooltip.
+  a planet's real district cap), compute the closest honest number and say so in the column's
+  header tooltip (not in every cell) or next to it on a detail page.
 - **Explain heuristics.** A suggestion or cue lists the reasons behind it.
 - **Errors are loud and say what to do** ("Load the game data again: Setup → …").
 - **Visuals are our own code** (sparklines, meters, tables); infrastructure uses mature libraries.
+
+## UI rules (from the player's feedback)
+
+The player scans tables down (planet against planet) and across (one planet's state). The app
+replaced a spreadsheet, so it must be at least as dense and quicker to read.
+
+- **Icons over words.** Roles, resources, districts, zones and stats use the game's own icons
+  (`GameIcon` in `src/app/icons.tsx`, ids like `res:unity`, `district:district_city`, or a sprite
+  name); the word goes in the tooltip.
+- **Blank, not dashes.** Zero or nothing shows as an empty cell.
+- **Colour only past a threshold** that calls for a decision, with the thresholds in a tested
+  module (`signals.ts`). Tint the background only for the few cells that need action; use plain
+  coloured text for the rest. A column of red is noise.
+- **Value first.** Changes and sparklines sit small beside the value, never instead of it.
+- **Headers stay readable and in view** (sticky header and first column); selects stay quiet.
+- **Advice comes from what a planet has** (size, deposits, strategic resources), never from what's
+  already built: what's built is what the advice is checked against.
 
 ## Working from long feedback sessions
 

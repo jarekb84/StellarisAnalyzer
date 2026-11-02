@@ -1,8 +1,10 @@
-// The planet overview: headline numbers, research and role balance, cues, and the planet list.
+// The planet overview: a line of totals, the planet list, then cues and the role balance.
 import { useMemo, useState } from "react";
 import type { FeatureProps } from "@/app/feature";
+import { GameIcon } from "@/app/icons";
 import { useStoredState } from "@/app/prefs";
-import type { PlanetAction, PlanetRow } from "./actions";
+import { ACTION_ICON, type PlanetAction, type PlanetRow } from "./actions";
+import { RoleIcon } from "./cells";
 import { type ColumnContext, type PlanetTab, TABS, tabColumns } from "./columns";
 import { type PlanetData, useActions } from "./data";
 import { COMPARE_MODES, type CompareMode, compareWith } from "./history";
@@ -12,13 +14,30 @@ import { currentRole, RESEARCH_FIELDS, ROLES } from "./roles";
 
 const int = (n: number) => Math.round(n).toLocaleString();
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** The three strategic resources every empire uses come first, in a fixed order. */
+const CORE_SR = ["volatile_motes", "exotic_gases", "rare_crystals"];
+
+function Stat({
+  icon,
+  label,
+  value,
+  sub,
+}: {
+  icon?: string;
+  label: string;
+  value: string;
+  sub?: string;
+}) {
   return (
-    <div className="tile">
-      <div className="muted small">{label}</div>
-      <div className="tile-value">{value}</div>
-      {sub && <div className="muted small">{sub}</div>}
-    </div>
+    <span className="stat" title={label}>
+      {icon ? (
+        <GameIcon id={icon} title={label} fallback={label} />
+      ) : (
+        <span className="muted">{label}</span>
+      )}
+      <b>{value}</b>
+      {sub && <span className="muted small">{sub}</span>}
+    </span>
   );
 }
 
@@ -43,7 +62,7 @@ function Balance({ rows }: { rows: PlanetRow[] }) {
             <th className="n" title="Planets whose designation is this role now">
               Set up
             </th>
-            <th className="n" title="Monthly output across all planets, and its share">
+            <th className="n" title="Monthly research across all planets, and its share">
               Output
             </th>
           </tr>
@@ -57,17 +76,20 @@ function Balance({ rows }: { rows: PlanetRow[] }) {
             const out = isField ? (output[i] ?? 0) : 0;
             return (
               <tr key={role.id}>
-                <td>{role.label}</td>
-                <td className="n">{planned || <span className="muted">0</span>}</td>
-                <td className="n">{now || <span className="muted">0</span>}</td>
+                <td>
+                  <span className="th-icon">
+                    <RoleIcon role={role.id} />
+                    {role.label}
+                  </span>
+                </td>
+                <td className="n">{planned || ""}</td>
+                <td className="n">{now || ""}</td>
                 <td className="n">
-                  {isField ? (
+                  {isField && (
                     <>
                       {int(out)}{" "}
                       <span className="muted small">{Math.round((out / total) * 100)}%</span>
                     </>
-                  ) : (
-                    <span className="muted">—</span>
                   )}
                 </td>
               </tr>
@@ -84,19 +106,15 @@ function Balance({ rows }: { rows: PlanetRow[] }) {
 
 function ActionsPanel({ actions, open }: { actions: PlanetAction[]; open: (id: string) => void }) {
   const [all, setAll] = useState(false);
-  const shown = all ? actions : actions.slice(0, 8);
-  const label = { warn: "Warning", act: "Act", info: "Note" } as const;
-  const icon = { warn: "⚠", act: "▶", info: "ℹ" } as const;
+  const shown = all ? actions : actions.slice(0, 10);
   return (
     <div className="card cues">
       <h3>Cues {actions.length > 0 && <span className="muted small">({actions.length})</span>}</h3>
       {!actions.length && <p className="muted">Nothing needs attention.</p>}
       <ul>
         {shown.map((a) => (
-          <li key={`${a.planetId}:${a.text}`} className={`sev-${a.severity}`}>
-            <span className="sev">
-              {icon[a.severity]} {label[a.severity]}
-            </span>
+          <li key={`${a.planetId}:${a.kind}`} className={`sev-${a.severity}`}>
+            <GameIcon id={ACTION_ICON[a.kind]} fallback="•" />
             <button type="button" className="link" onClick={() => open(a.planetId)}>
               {a.planet}
             </button>
@@ -114,9 +132,9 @@ function ActionsPanel({ actions, open }: { actions: PlanetAction[]; open: (id: s
 }
 
 export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: PlanetData }) {
-  const { rows, current, snaps, names, strategic } = data;
+  const { rows, current, snaps, names, strategic, plan } = data;
   const [tab, setTab] = useStoredState<PlanetTab>("planetTab", "overview");
-  const [groupMode, setGroupMode] = useStoredState<GroupMode>("planetGroup", "sector");
+  const [groupMode, setGroupMode] = useStoredState<GroupMode>("planetGroup", "none");
   const [compareMode, setCompareMode] = useStoredState<CompareMode>("planetCompare", "1y");
   const actions = useActions(rows);
   const byPlanet = useMemo(() => {
@@ -124,44 +142,54 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
     for (const a of actions) m.set(a.planetId, [...(m.get(a.planetId) ?? []), a]);
     return m;
   }, [actions]);
+  const srKeys = useMemo(() => {
+    const used = new Set(
+      rows.flatMap((r) => [
+        ...Object.keys(r.m.srDeposits),
+        ...[...strategic].filter((k) => (r.p.produces[k] ?? 0) >= 0.05),
+      ]),
+    );
+    return [...CORE_SR, ...[...used].filter((k) => !CORE_SR.includes(k)).sort()];
+  }, [rows, strategic]);
   if (!current) return null;
   const compare = compareWith(snaps, current, compareMode);
   const open = (planetId: string) => go(planetPath(planetId));
-  const ctx: ColumnContext = { playthroughId, open, names, actions: byPlanet };
+  const ctx: ColumnContext = { playthroughId, open, names, actions: byPlanet, srKeys, plan };
   const sum = (f: (r: PlanetRow) => number) => rows.reduce((n, r) => n + f(r), 0);
   const before = compare?.planets.reduce((n, p) => n + p.pops, 0);
   const pops = sum((r) => r.p.pops);
+  const stale = rows.some((r) => !r.p.zoneSlots) || !plan.zones.size;
 
   return (
     <section className="planets-page">
-      <h2>
-        Planets <span className="muted small">{current.gameDate}</span>
-      </h2>
-      {!current.strategic.length && (
+      <div className="page-head">
+        <h2>
+          Planets <span className="muted small">{current.gameDate}</span>
+        </h2>
+        <div className="stats">
+          <Stat label="Colonies" value={String(rows.length)} />
+          <Stat
+            icon="GFX_text_pops"
+            label="Pops"
+            value={int(pops)}
+            sub={before ? `${pops >= before ? "+" : ""}${int(pops - before)}` : undefined}
+          />
+          <Stat icon="GFX_text_job" label="Open jobs" value={int(sum((r) => r.m.openJobs))} />
+          <Stat
+            icon="GFX_text_job_unemployment"
+            label="Idle pops"
+            value={int(sum((r) => r.m.idle))}
+          />
+          <Stat label="Growth / month" value={`+${int(sum((r) => r.p.growth))}`} />
+        </div>
+      </div>
+      {stale && (
         <p className="notice">
-          Deposits, district caps and strategic resources need the game data loaded again:{" "}
-          <a href="#setup">Setup</a> → drop the Stellaris folder, then import a save.
+          Some numbers need newer game data: <a href="#setup">Setup</a> → drop the Stellaris folder
+          again, then click <b>All new</b> to re-read your saves. Strategic resources, zones and
+          building slots stay blank until then.
         </p>
       )}
-      <div className="tiles">
-        <Tile label="Colonies" value={String(rows.length)} />
-        <Tile
-          label="Pops"
-          value={int(pops)}
-          sub={
-            before
-              ? `${pops >= before ? "+" : ""}${int(pops - before)} since ${compare?.gameDate}`
-              : undefined
-          }
-        />
-        <Tile label="Open jobs" value={int(sum((r) => r.m.openJobs))} />
-        <Tile label="Idle pops" value={int(sum((r) => r.m.idle))} />
-        <Tile label="Growth last month" value={int(sum((r) => r.p.growth))} />
-      </div>
-      <div className="split">
-        <ActionsPanel actions={actions} open={open} />
-        <Balance rows={rows} />
-      </div>
 
       <div className="controls">
         <div className="modes tabs" role="tablist" aria-label="Planet view">
@@ -178,9 +206,13 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
             </button>
           ))}
         </div>
-        <label className="small">
-          Group by{" "}
-          <select value={groupMode} onChange={(e) => setGroupMode(e.target.value as GroupMode)}>
+        <label className="quiet-label">
+          Group
+          <select
+            className="quiet"
+            value={groupMode}
+            onChange={(e) => setGroupMode(e.target.value as GroupMode)}
+          >
             {GROUP_MODES.map(([m, label]) => (
               <option key={m} value={m}>
                 {label}
@@ -188,9 +220,17 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
             ))}
           </select>
         </label>
-        <label className="small" title="What the ▲▼ changes are measured against">
-          Compare with{" "}
+        <label
+          className="quiet-label"
+          title={
+            compare
+              ? `Changes are measured against ${compare.gameDate}. ${snaps.length} imports since ${snaps[0]?.gameDate}.`
+              : "Import more saves over time to see trends."
+          }
+        >
+          Change vs
           <select
+            className="quiet"
             value={compareMode}
             onChange={(e) => setCompareMode(e.target.value as CompareMode)}
           >
@@ -200,20 +240,18 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
               </option>
             ))}
           </select>
+          {compare && <span className="muted">{compare.gameDate}</span>}
         </label>
-        <span className="muted small">
-          {compare
-            ? `▲▼ vs ${compare.gameDate} · ${snaps.length} imports since ${snaps[0]?.gameDate}`
-            : "Import more saves over time to see trends."}
-        </span>
       </div>
 
       <TrendContext.Provider value={{ snaps, compare, strategic }}>
         <PlanetTable rows={rows} columns={tabColumns(tab, ctx)} groupMode={groupMode} />
       </TrendContext.Provider>
-      <p className="muted small">
-        {rows.filter((r) => r.plan?.role).length} of {rows.length} planets have a plan.
-      </p>
+
+      <div className="split below">
+        <ActionsPanel actions={actions} open={open} />
+        <Balance rows={rows} />
+      </div>
     </section>
   );
 }

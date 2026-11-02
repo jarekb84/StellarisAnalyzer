@@ -2,8 +2,10 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { db } from "@/db/schema";
+import type { ZoneInfo } from "@/gamedata/zones";
 import { type PlanetRow, planetActions } from "./actions";
 import { type PlanetMetrics, planetMetrics } from "./metrics";
+import type { PlanContext } from "./suggest";
 import type { PlanetPlan, PlanetRecord, PlanetSnapshot } from "./types";
 
 const cache = new WeakMap<PlanetRecord, PlanetMetrics>();
@@ -17,6 +19,8 @@ export function metricsOf(p: PlanetRecord, strategic: ReadonlySet<string>): Plan
   return m;
 }
 
+const NO_ZONES: ReadonlyMap<string, ZoneInfo> = new Map();
+
 export interface PlanetData {
   /** Every snapshot, oldest first. */
   snaps: PlanetSnapshot[];
@@ -25,6 +29,8 @@ export interface PlanetData {
   plans: Map<string, PlanetPlan>;
   strategic: ReadonlySet<string>;
   names: Record<string, string>;
+  /** Names and the install's zone rules, for suggestions and zone advice. */
+  plan: PlanContext;
   /** True while IndexedDB is still being read. */
   loading: boolean;
 }
@@ -42,6 +48,8 @@ export function usePlanetData(playthroughId: string): PlanetData {
     [playthroughId],
     [],
   );
+  const gamedata = useLiveQuery(() => db.gamedata.get("planets"), []);
+  const zones = gamedata?.id === "planets" ? gamedata.data.zones : undefined;
   return useMemo(() => {
     const all = snaps ?? [];
     const current = all[all.length - 1] ?? null;
@@ -52,16 +60,18 @@ export function usePlanetData(playthroughId: string): PlanetData {
       m: metricsOf(p, strategic),
       plan: plans.get(p.planetId),
     }));
+    const names = current?.resourceNames ?? {};
     return {
       snaps: all,
       current,
       rows,
       plans,
       strategic,
-      names: current?.resourceNames ?? {},
+      names,
+      plan: { names, zones: zones ?? NO_ZONES },
       loading: snaps === undefined,
     };
-  }, [snaps, planList]);
+  }, [snaps, planList, zones]);
 }
 
 export function useActions(rows: PlanetRow[]) {
@@ -94,6 +104,13 @@ export const TRENDS = {
     key: "housing",
     label: "Housing used",
     get: (_, m) => m.housingFill,
+    better: null,
+    format: pct,
+  },
+  utilization: {
+    key: "utilization",
+    label: "Pops ÷ housing",
+    get: (_, m) => m.utilization,
     better: null,
     format: pct,
   },

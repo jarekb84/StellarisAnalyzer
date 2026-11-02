@@ -59,7 +59,8 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 | Pops by species and stratum  | `colony.pop_groups` → `pop_groups[id]`: `key.species`, `key.category` (ruler, specialist, worker, civilian, assimilation…), `size`, `habitability`      |
 | Jobs                         | `colony.pop_jobs` → `pop_jobs[id]`: `type`, `workforce`, `max_workforce`, and `pop_groups { pop_group amount }`                                         |
 | Growth last month            | `colony.last_month_growth_data.growth_and_size.growth`; by cause in its `current_month_growth_details` (key/value pairs: Growth, Assembly, Emigration…) |
-| Districts                    | `colony.districts` → `districts[id]`: `type`, `level` (how many are built), `zones` → `zones[id].type`                                                  |
+| Districts                    | `colony.districts` → `districts[id]`: `type`, `level` (how many are built), `zones` → `zones[id]`                                                       |
+| Zones (specializations)      | `zones[id]`: `type`, `buildings` (ids). A district lists one id per slot; `4294967295` is an empty slot (none chosen, or not unlocked yet)              |
 | Buildings                    | `colony.buildings_cache` → `buildings[id].type`                                                                                                         |
 | Deposits                     | `planet.deposits` → `deposit[id].type`                                                                                                                  |
 | Output                       | `colony.produces` (gross) and `colony.profits` (net of upkeep), per resource                                                                            |
@@ -73,12 +74,17 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 - **Placeholder jobs.** Jobs with `max_workforce=-1` aren't jobs: `civilian` and `*_unemployment`
   hold idle pops; `assimilation` holds conquered pops being assimilated (they use no housing);
   others hold purge, livestock and so on. Only the first kind counts as idle.
-- **Housing fill.** `housing_usage / total_housing`. Specialists and robots use half a housing each,
-  and assimilating pops none, so pops ÷ housing overstates how full a planet is (Bulb: 39% vs 7%).
+- **Fill.** The list's fill is pops ÷ `total_housing`, the player's spreadsheet formula and the
+  closest the save gets to the growth curve's capacity. `housing_usage / total_housing` is lower
+  (specialists and robots use half a housing each, assimilating pops none: Bulb 39% vs 7%); the
+  planet page shows both.
+- **Building slots.** A zone opens `max_buildings`, or the sum of its `zone_building_slots_add`
+  (3 for city and rural specializations, 6 for the government zone). Open slots = slots − the
+  zone's `buildings`.
 - **Open jobs.** `max_workforce − workforce`, summed over real jobs.
 - **Logistic growth.** The defines (`NPop`, `LOGISTIC_POP_GROWTH_*`) grow pops on a logistic curve
-  against a carrying capacity that isn't stored in the save. The app shows the actual monthly
-  change instead of guessing the curve.
+  against a carrying capacity ("Colony Capacity", modifier `planet_carry_cap_add`) that isn't
+  stored in the save. The app colours fill around 50% and shows the actual monthly change.
 
 ### From the install folder
 
@@ -92,6 +98,22 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 - **Labs and strategic resources** (`common/buildings/05_research_buildings.txt`): physics labs
   cost volatile motes, biolabs (society) exotic gases, engineering facilities rare crystals.
 - **Job strata** come from `category` in `common/pop_jobs`.
+- **Zones** (`common/zones`) are mostly `inline_script`s (`common/inline_scripts/zones/*`, with
+  `$PARAM$`s); the app expands them. `zone_sets` says which district slot takes a zone (`urban`,
+  `food`, `energy`, `minerals`, `habitat_*`); `included_building_sets` which buildings it hosts.
+- **Strategic deposits and extraction.** A strategic deposit adds 3 rural districts of one type and
+  `planet_farmers_exotic_gases_produces_add` (0.1, with the tech). The matching rural zone
+  (`zone_exotic_gases` in agriculture, `zone_volatile_motes` in generator, `zone_rare_crystals` in
+  mining districts) turns those workers to it: `planet_<job>_<resource>_produces_add = 0.75`.
+- **What a city zone consumes.** Its buildings' `resources.upkeep`, from `common/buildings`. A
+  building is in several `building_sets` (a physics lab: `research`, `physics`), so it counts under
+  its narrowest set, and a zone under the set it hosts that the fewest zones share. Ties go to the
+  first file in load order (core labs in `05_research_buildings` before cosmic-storm buildings):
+  physics → motes, society → gases, engineering → crystals, research → gases, foundry → motes,
+  factory, unity and trade → crystals.
+- **Icons.** Resources: `gfx/interface/icons/resources/<key>.dds`; districts:
+  `gfx/interface/icons/districts/<type>.dds`; zones: the sprite in their `icon`; stats: `GFX_text_*`
+  sprites. All uncompressed 32-bit DDS.
 
 ### Not recorded
 
@@ -99,6 +121,8 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   buildings, habitats and techs add slots the save doesn't list, so where more is built than that
   explains, the planet is treated as full (it is, in game).
 - **Carrying capacity** for logistic growth (see above).
+- **When a building slot unlocks.** Zones can unlock slots per district built
+  (`districts_per_building`); the app counts a zone's full slot count.
 
 ## Browser constraints
 

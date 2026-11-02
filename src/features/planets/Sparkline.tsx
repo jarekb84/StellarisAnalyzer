@@ -1,5 +1,4 @@
-// Small charts drawn as inline SVG: a sparkline with per-point hover, a value with its
-// trend and delta, and a fill meter.
+// Small charts drawn as inline SVG: a sparkline with per-point hover, and a value's change.
 import { useId } from "react";
 import type { Point } from "./history";
 
@@ -8,14 +7,11 @@ export function Sparkline({
   format,
   width = 52,
   height = 18,
-  showRange = false,
 }: {
   points: Point[];
   format: (v: number) => string;
   width?: number;
   height?: number;
-  /** Print min and max beside the line (the detail view's larger charts). */
-  showRange?: boolean;
 }) {
   const id = useId();
   if (points.length < 2) return <span className="spark-empty" style={{ width }} />;
@@ -46,12 +42,6 @@ export function Sparkline({
           </circle>
         ))}
       </svg>
-      {showRange && (
-        <span className="spark-range">
-          <span>{format(max)}</span>
-          <span>{format(min)}</span>
-        </span>
-      )}
     </span>
   );
 }
@@ -70,23 +60,9 @@ export function Delta({
 }) {
   if (now === null || then === null || then === undefined) return null;
   const diff = now - then;
-  if (Math.abs(diff) < 1e-9) return <span className="delta muted">±0</span>;
+  if (Math.abs(diff) < 1e-9) return <span className="delta muted">·</span>;
   const good = better === null ? null : diff > 0 === (better === "up");
   const cls = good === null ? "muted" : good ? "good" : "bad";
   const text = format(Math.abs(diff)).replace(/^\+/, "");
   return <span className={`delta ${cls}`}>{`${diff > 0 ? "▲" : "▼"}${text}`}</span>;
-}
-
-/** Fill meter: housing used. Turns to warning past 80% and to danger past 95%. */
-export function Meter({ fill, title }: { fill: number | null; title: string }) {
-  if (fill === null) return <span className="muted">—</span>;
-  const level = fill >= 0.95 ? "danger" : fill >= 0.8 ? "warning" : "ok";
-  return (
-    <span className="meter-cell" title={title}>
-      <span className={`meter ${level}`}>
-        <span style={{ width: `${Math.min(100, Math.round(fill * 100))}%` }} />
-      </span>
-      <span className="num">{Math.round(fill * 100)}%</span>
-    </span>
-  );
 }
