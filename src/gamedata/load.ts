@@ -1,12 +1,15 @@
 import { type ComponentInfo, parseComponentTemplates } from "./components";
 import { decodeDds, type Rgba } from "./dds";
+import { parseLeaderTraits, type TraitInfo } from "./leaders";
 import { localise, parseLocFile } from "./loc";
 import {
   collectVariables,
   type DepositInfo,
   isStrategic,
+  type JobOutput,
   type PlanetGameData,
   parseDeposits,
+  parseJobOutput,
   parseJobs,
   parseResources,
 } from "./planets";
@@ -36,6 +39,8 @@ export interface GameData {
   loc: Map<string, string>;
   components: Map<string, ComponentInfo>;
   planets: PlanetGameData;
+  /** Leader trait key → what it does for a governed planet and sector. */
+  traits: Map<string, TraitInfo>;
 }
 
 /** Planet stat icons, from the game's text icons. */
@@ -105,6 +110,12 @@ export async function readGameData(
   const planets = await readPlanetData(source);
   for (const [key, z] of planets.zones ?? []) z.name = localise(loc, key);
 
+  progress("Reading leader traits…");
+  const vars = await scriptedVariables(source);
+  const traits = new Map<string, TraitInfo>();
+  for (const t of await readTexts(source, "common/traits")) parseLeaderTraits(t, vars, traits);
+  for (const [key, trait] of traits) trait.name = localise(loc, key);
+
   progress("Reading icons…");
   const sprites = new Map<string, SpriteInfo>();
   for (const path of await source.list("interface")) {
@@ -140,7 +151,7 @@ export async function readGameData(
     if (m && image) icons.set(`district:${(m[1] as string).toLowerCase()}`, image);
   }
 
-  return { version, loc, components, planets, icons };
+  return { version, loc, components, planets, traits, icons };
 }
 
 /** Every .txt file in a folder, in file-name order (the game's load order). */
@@ -152,26 +163,41 @@ async function readTexts(source: FileSource, dir: string): Promise<string[]> {
   return out;
 }
 
-async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
+async function scriptedVariables(source: FileSource): Promise<Map<string, number>> {
   const vars = new Map<string, number>();
   for (const t of await readTexts(source, "common/scripted_variables")) collectVariables(t, vars);
+  return vars;
+}
+
+/** Inline scripts in one folder, keyed the way scripts name them (`output/foundry_output`). */
+async function inlineScripts(source: FileSource, dir: string, into: Map<string, string>) {
+  for (const path of await source.list(`common/inline_scripts/${dir}`)) {
+    const file = /([^/]+)\.txt$/i.exec(path)?.[1];
+    if (file) into.set(`${dir}/${file}`.toLowerCase(), await text(await source.read(path)));
+  }
+}
+
+async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
+  const vars = await scriptedVariables(source);
   const resources = (await readTexts(source, "common/strategic_resources")).flatMap(parseResources);
   const keys = resources.map((r) => r.key);
   const deposits = new Map<string, DepositInfo>();
   for (const t of await readTexts(source, "common/deposits"))
     parseDeposits(t, vars, keys, deposits);
-  const jobs = new Map<string, string>();
-  for (const t of await readTexts(source, "common/pop_jobs")) parseJobs(t, jobs);
 
   const scripts = new Map<string, string>();
-  for (const path of await source.list("common/inline_scripts/zones")) {
-    const name = /inline_scripts\/(zones\/[^/]+)\.txt$/i.exec(path)?.[1];
-    if (name) scripts.set(name.toLowerCase(), await text(await source.read(path)));
+  await inlineScripts(source, "zones", scripts);
+  await inlineScripts(source, "output", scripts);
+  const jobs = new Map<string, string>();
+  const jobOutput = new Map<string, JobOutput>();
+  for (const t of await readTexts(source, "common/pop_jobs")) {
+    parseJobs(t, jobs);
+    parseJobOutput(t, scripts, vars, jobOutput);
   }
   const zones = new Map<string, ZoneInfo>();
   for (const t of await readTexts(source, "common/zones")) parseZones(t, scripts, keys, zones);
   const buildings = new Map<string, BuildingInfo>();
   for (const t of await readTexts(source, "common/buildings")) parseBuildings(t, buildings);
   linkZoneUpkeep(zones, buildings, new Set(resources.filter(isStrategic).map((r) => r.key)));
-  return { deposits, jobs, resources, zones };
+  return { deposits, jobs, resources, zones, jobOutput };
 }

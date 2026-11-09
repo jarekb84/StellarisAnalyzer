@@ -5,6 +5,7 @@
 import { type BattleExtract, extractBattles } from "@/features/battles/extract";
 import { extractPlanets, type PlanetExtract } from "@/features/planets/extract";
 import type { ComponentInfo } from "@/gamedata/components";
+import type { TraitInfo } from "@/gamedata/leaders";
 import type { Loc } from "@/gamedata/loc";
 import type { PlanetGameData } from "@/gamedata/planets";
 import { Gamestate, type SaveMeta } from "./gamestate";
@@ -14,6 +15,7 @@ export interface GameRefs {
   loc: Loc;
   components: ReadonlyMap<string, ComponentInfo>;
   planets: PlanetGameData;
+  traits: ReadonlyMap<string, TraitInfo>;
 }
 
 export interface ExtractOptions {

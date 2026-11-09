@@ -20,11 +20,13 @@ async function gameData() {
     throw new Error("Game data is incomplete. Load it again.");
   // Game data loaded before the planet tool existed has no planet row; reloading adds it.
   const planets = await db.gamedata.get("planets");
+  const traits = await db.gamedata.get("traits");
   game = {
     loadedAt: meta.loadedAt,
     loc: loc.entries,
     components: components.entries,
     planets: planets?.id === "planets" ? planets.data : emptyPlanetGameData(),
+    traits: traits?.id === "traits" ? traits.entries : new Map(),
   };
   return game;
 }

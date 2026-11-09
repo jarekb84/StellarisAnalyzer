@@ -3,6 +3,7 @@ import type { Playthrough, SaveRecord } from "@/domain/types";
 import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
 import type { PlanetPlan, PlanetSnapshot } from "@/features/planets/types";
 import type { ComponentInfo } from "@/gamedata/components";
+import type { TraitInfo } from "@/gamedata/leaders";
 import type { PlanetGameData } from "@/gamedata/planets";
 
 export interface IconRow {
@@ -22,7 +23,8 @@ export type GameDataRow =
     }
   | { id: "loc"; entries: Map<string, string> }
   | { id: "components"; entries: Map<string, ComponentInfo> }
-  | { id: "planets"; data: PlanetGameData };
+  | { id: "planets"; data: PlanetGameData }
+  | { id: "traits"; entries: Map<string, TraitInfo> };
 
 export interface SettingRow {
   key: string;

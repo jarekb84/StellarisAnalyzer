@@ -42,6 +42,16 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     expect(d.get("d_dust_desert")?.districts.district_generator).toBeGreaterThan(0);
     expect(d.get("d_fuming_bog")?.boosts).toContain("exotic_gases");
     expect(game.planets.jobs.get("foundry")).toBe("specialist");
+    expect(game.planets.jobOutput?.get("foundry")?.category).toBe("planet_metallurgists");
+    expect(game.planets.jobOutput?.get("foundry")?.produces.alloys).toBeGreaterThan(0);
+    expect(game.planets.jobOutput?.get("miner")?.produces.minerals).toBeGreaterThan(0);
+    const forge = game.traits.get("leader_trait_forge_focus");
+    expect(forge?.name).not.toMatch(/^leader_trait/);
+    expect(forge?.planet.planet_jobs_alloys_produces_mult).toBeGreaterThan(0);
+    expect(forge?.sector.planet_jobs_alloys_produces_mult).toBeGreaterThan(0);
+    expect(game.traits.get("leader_trait_bureaucrat")?.planet.planet_jobs_unity_produces_mult).toBe(
+      0.15,
+    );
     expect(game.planets.resources.find((r) => r.key === "rare_crystals")?.category).toBe(
       "strategic",
     );

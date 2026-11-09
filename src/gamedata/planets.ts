@@ -1,13 +1,14 @@
 /**
  * What the planet tool needs from the install folder: what each deposit does, which
- * stratum each job belongs to, and which resources exist (and which are strategic).
+ * stratum each job belongs to and what it makes, and which resources exist (and which
+ * are strategic).
  *
  * A deposit's effects are modifier keys (`district_mining_max_add = 2`,
  * `planet_farmers_exotic_gases_produces_add = @SR_LARGE`), read generically so new
  * deposits from game updates are understood without code changes.
  */
 import { PdxNode, type PdxValue, parse } from "@/parse/pdx";
-import type { ZoneInfo } from "./zones";
+import { expandInlineScripts, type ZoneInfo } from "./zones";
 
 export interface DepositInfo {
   /** deposit_cat_minerals, deposit_cat_blockers, deposit_cat_rare_resource, … */
@@ -20,6 +21,16 @@ export interface DepositInfo {
   boosts: string[];
   /** Jobs it adds. */
   jobs: string[];
+}
+
+/**
+ * What one job makes before modifiers, per job (a building's jobs come in hundreds of
+ * workforce, so a job is 100). `category` is the modifier family it answers to:
+ * `planet_miners` takes `planet_miners_minerals_produces_mult`.
+ */
+export interface JobOutput {
+  category: string;
+  produces: Record<string, number>;
 }
 
 /** A resource from common/strategic_resources, with the game's category for it. */
@@ -36,6 +47,8 @@ export interface PlanetGameData {
   resources: ResourceInfo[];
   /** Zone key → what it takes, hosts, extracts and consumes. Missing in data loaded before zones. */
   zones?: Map<string, ZoneInfo>;
+  /** Job type → its output. Missing in data loaded before governors. */
+  jobOutput?: Map<string, JobOutput>;
 }
 
 export const emptyPlanetGameData = (): PlanetGameData => ({
@@ -43,6 +56,7 @@ export const emptyPlanetGameData = (): PlanetGameData => ({
   jobs: new Map(),
   resources: [],
   zones: new Map(),
+  jobOutput: new Map(),
 });
 
 export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";
@@ -131,6 +145,31 @@ export function parseDeposits(
 export function parseJobs(text: string, into: Map<string, string>): void {
   for (const [key, block] of parse(text).items()) {
     if (block instanceof PdxNode) into.set(key, block.str("category") ?? "");
+  }
+}
+
+/**
+ * Collect `job → output` from one common/pop_jobs/*.txt file. Only the untriggered
+ * `produces` blocks count: triggered ones are job swaps and civic variants.
+ */
+export function parseJobOutput(
+  text: string,
+  scripts: ReadonlyMap<string, string>,
+  globals: ReadonlyMap<string, number>,
+  into: Map<string, JobOutput>,
+): void {
+  const vars = new Map(globals);
+  collectVariables(text, vars);
+  for (const [key, block] of parse(text).items()) {
+    const res = block instanceof PdxNode ? block.node("resources") : undefined;
+    if (!res) continue;
+    const produces: Record<string, number> = {};
+    for (const [k, v] of expandInlineScripts(res, scripts).entries) {
+      if (k !== "produces" || !(v instanceof PdxNode) || v.get("trigger") !== undefined) continue;
+      for (const [r, n] of v.items())
+        if (typeof n === "string") produces[r] = (produces[r] ?? 0) + value(n, vars);
+    }
+    into.set(key, { category: res.str("category") ?? "", produces });
   }
 }
 

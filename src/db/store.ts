@@ -139,6 +139,7 @@ export async function storeGameData(
       { id: "loc", entries: data.loc },
       { id: "components", entries: data.components },
       { id: "planets", data: data.planets },
+      { id: "traits", entries: data.traits },
       {
         id: "meta",
         version: data.version,

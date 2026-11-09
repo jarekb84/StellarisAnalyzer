@@ -25,11 +25,12 @@ function encodeIcon(image: Rgba): string {
 
 function GameDataCard() {
   const meta = useLiveQuery(() => db.gamedata.get("meta"));
-  // Zones came after deposits; data loaded before either needs the folder dropped again.
+  // Zones, job output and traits came later; data loaded before them needs the folder dropped again.
   const hasPlanetData = useLiveQuery(
     async () => {
       const row = await db.gamedata.get("planets");
-      return row?.id === "planets" && !!row.data.zones;
+      const traits = await db.gamedata.get("traits");
+      return row?.id === "planets" && !!row.data.zones && !!row.data.jobOutput && !!traits;
     },
     [],
     true,
@@ -124,8 +125,8 @@ function GameDataCard() {
       </p>
       {loaded && !hasPlanetData && (
         <p className="notice">
-          Loaded by an older version: drop the folder again to add deposits, zones and planet icons,
-          then click <b>All new</b> to re-read your saves.
+          Loaded by an older version: drop the folder again to add deposits, zones, job output and
+          leader traits, then click <b>All new</b> to re-read your saves.
         </p>
       )}
     </div>
