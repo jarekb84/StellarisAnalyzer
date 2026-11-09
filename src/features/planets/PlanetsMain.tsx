@@ -154,7 +154,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
   if (!current) return null;
   const compare = compareWith(snaps, current, compareMode);
   const open = (planetId: string) => go(planetPath(planetId));
-  const ctx: ColumnContext = { playthroughId, open, names, actions: byPlanet, srKeys, plan };
+  const ctx: ColumnContext = { playthroughId, rows, open, names, actions: byPlanet, srKeys, plan };
   const sum = (f: (r: PlanetRow) => number) => rows.reduce((n, r) => n + f(r), 0);
   const before = compare?.planets.reduce((n, p) => n + p.pops, 0);
   const pops = sum((r) => r.p.pops);

@@ -30,6 +30,8 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Crime and stability only when they need action (alerts as icons)                                                                         | Overview alerts column                      |
 | Flag enforcers where crime is low, and soldiers                                                                                          | `actions.ts`, planet page jobs              |
 | Planet page: output as surplus / deficit icons; chart labels inside their cards                                                          | `PlanetDetail.tsx`                          |
+| Strategic resources repeated on the Plan tab, so planning doesn't mean switching tabs                                                    | Plan tab                                    |
+| Output per planet, one sortable column per resource, beside its governor (to find where a governor's bonus helps most)                   | Output tab, `outputColumns.tsx`             |
 
 ## Deferred
 

@@ -1,4 +1,4 @@
-// Column sets for the planet list's tabs: Overview, Population, Land & resources, Plan.
+// Column sets for the planet list's tabs: Overview, Population, Land & resources, Output, Plan.
 // Overview carries what drives decisions (fill, open jobs, idle pops, room to build) and
 // colours them only past the thresholds in signals.ts.
 import { GameIcon } from "@/app/icons";
@@ -16,23 +16,26 @@ import {
 } from "./cells";
 import { TRENDS } from "./data";
 import { DISTRICT_FAMILIES } from "./metrics";
+import { outputColumns } from "./outputColumns";
 import { type Column, trendValue } from "./PlanetTable";
 import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
 import { currentRole } from "./roles";
 import { idleLevel, isRipe, openJobsLevel, utilizationLevel } from "./signals";
 import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 
-export type PlanetTab = "overview" | "population" | "land" | "plan";
+export type PlanetTab = "overview" | "population" | "land" | "output" | "plan";
 
 export const TABS: [PlanetTab, string][] = [
   ["overview", "Overview"],
   ["population", "Population"],
   ["land", "Land & resources"],
+  ["output", "Output"],
   ["plan", "Plan"],
 ];
 
 export interface ColumnContext {
   playthroughId: string;
+  rows: PlanetRow[];
   open: (planetId: string) => void;
   names: Record<string, string>;
   actions: Map<string, PlanetAction[]>;
@@ -288,6 +291,8 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
           },
         },
       ];
+    case "output":
+      return [planet, ...outputColumns(ctx.rows, ctx.names, ctx.srKeys)];
     case "plan":
       return [
         planet,
@@ -329,6 +334,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
           label: "Notes",
           render: (r) => <PlanNotes row={r} playthroughId={ctx.playthroughId} />,
         },
+        ...sr,
       ];
   }
 }
