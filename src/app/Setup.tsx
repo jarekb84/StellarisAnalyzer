@@ -30,7 +30,7 @@ function GameDataCard() {
     async () => {
       const row = await db.gamedata.get("planets");
       const traits = await db.gamedata.get("traits");
-      return row?.id === "planets" && !!row.data.zones && !!row.data.jobOutput && !!traits;
+      return row?.id === "planets" && !!row.data.zones && !!row.data.categoryParents && !!traits;
     },
     [],
     true,

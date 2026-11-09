@@ -49,6 +49,8 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractLeaders on a real save", () 
       const p = planets.find((x) => x.colonyId === g.colonyId);
       expect(p?.governorId).toBe(g.leaderId);
     }
-    expect(planets.some((p) => Object.keys(p.jobBase ?? {}).length)).toBe(true);
+    const forge = planets.flatMap((p) => p.jobBase ?? []).find((r) => r.produces.alloys);
+    expect(forge?.categories).toContain("planet_jobs");
+    expect(forge?.jobs).toBeGreaterThan(0);
   });
 });

@@ -9,6 +9,7 @@ import {
   type JobOutput,
   type PlanetGameData,
   parseDeposits,
+  parseEconomicCategories,
   parseJobOutput,
   parseJobs,
   parseResources,
@@ -194,10 +195,13 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
     parseJobs(t, jobs);
     parseJobOutput(t, scripts, vars, jobOutput);
   }
+  const categoryParents = new Map<string, string>();
+  for (const t of await readTexts(source, "common/economic_categories"))
+    parseEconomicCategories(t, categoryParents);
   const zones = new Map<string, ZoneInfo>();
   for (const t of await readTexts(source, "common/zones")) parseZones(t, scripts, keys, zones);
   const buildings = new Map<string, BuildingInfo>();
   for (const t of await readTexts(source, "common/buildings")) parseBuildings(t, buildings);
   linkZoneUpkeep(zones, buildings, new Set(resources.filter(isStrategic).map((r) => r.key)));
-  return { deposits, jobs, resources, zones, jobOutput };
+  return { deposits, jobs, resources, zones, jobOutput, categoryParents };
 }

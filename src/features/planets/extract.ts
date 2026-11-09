@@ -13,13 +13,14 @@
  * `planet=` inside pop groups and jobs is the colony id.
  */
 import { type Loc, localise, renderName } from "@/gamedata/loc";
-import { isStrategic, type PlanetGameData } from "@/gamedata/planets";
+import { categoryChain, isStrategic, type PlanetGameData } from "@/gamedata/planets";
 import type { Gamestate, Table } from "@/parse/gamestate";
 import type { PdxNode } from "@/parse/pdx";
 import type {
   CountRow,
   DepositRow,
   DistrictRow,
+  JobBaseRow,
   JobRow,
   PlanetRecord,
   PopGroupRow,
@@ -129,18 +130,23 @@ function readGroups(ctx: Context, colony: PdxNode, work: Occupation): PopGroupRo
 /** Placeholder jobs that mean "nothing to do": civilian, slave_unemployment, … */
 const IDLE_JOB = /^civilian$|unemployment/;
 
-/** Worked jobs' output before modifiers, by the jobs' modifier category. */
-function jobBase(ctx: Context, jobs: JobRow[]): Record<string, Record<string, number>> {
-  const out: Record<string, Record<string, number>> = {};
+/** Worked jobs' output before modifiers, per economic category. */
+function jobBase(ctx: Context, jobs: JobRow[]): JobBaseRow[] {
+  const by = new Map<string, JobBaseRow>();
+  const parents = ctx.data.categoryParents ?? new Map<string, string>();
   for (const j of jobs) {
     const info = ctx.data.jobOutput?.get(j.type);
-    if (!info || !j.filled) continue;
-    const cat = out[info.category] ?? {};
-    out[info.category] = cat;
+    if (!info?.category || !j.filled) continue;
+    let row = by.get(info.category);
+    if (!row) {
+      row = { categories: categoryChain(info.category, parents), jobs: 0, produces: {} };
+      by.set(info.category, row);
+    }
+    row.jobs = round(row.jobs + j.filled / 100, 2);
     for (const [r, n] of Object.entries(info.produces))
-      cat[r] = round((cat[r] ?? 0) + (n * j.filled) / 100, 2);
+      row.produces[r] = round((row.produces[r] ?? 0) + (n * j.filled) / 100, 2);
   }
-  return out;
+  return [...by.values()];
 }
 
 function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work: Occupation } {

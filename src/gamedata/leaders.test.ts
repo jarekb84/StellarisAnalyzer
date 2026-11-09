@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLeaderTraits, type TraitInfo } from "./leaders";
-import { type JobOutput, parseJobOutput } from "./planets";
+import { categoryChain, type JobOutput, parseEconomicCategories, parseJobOutput } from "./planets";
 
 function traits(text: string, vars: [string, number][] = []) {
   const out = new Map<string, TraitInfo>();
@@ -46,6 +46,24 @@ leader_trait_mining_focus = {
     expect(t?.classes).toEqual(["all"]);
     expect(t?.planet).toEqual({ planet_jobs_minerals_produces_mult: 0.15 });
     expect(t?.sector).toEqual({});
+  });
+});
+
+describe("economic categories", () => {
+  it("chains a category to its ancestors", () => {
+    const parents = new Map<string, string>();
+    parseEconomicCategories(
+      `planet_jobs = { parent = planets }
+planet_jobs_worker = { parent = planet_jobs }
+planet_miners = { parent = planet_jobs_worker generate_mult_modifiers = { produces } }`,
+      parents,
+    );
+    expect(categoryChain("planet_miners", parents)).toEqual([
+      "planet_miners",
+      "planet_jobs_worker",
+      "planet_jobs",
+      "planets",
+    ]);
   });
 });
 

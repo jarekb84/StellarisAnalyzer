@@ -59,6 +59,18 @@ export interface DepositRow extends CountRow {
   boosts: string[];
 }
 
+/** Worked jobs of one economic category, and what they make before modifiers. */
+export interface JobBaseRow {
+  /**
+   * The category and its ancestors, nearest first (`planet_miners`, `planet_jobs_worker`,
+   * `planet_jobs_productive`, `planet_jobs`, …): a modifier on any of them reaches these jobs.
+   */
+  categories: string[];
+  /** Jobs worked, in jobs of 100 workforce. */
+  jobs: number;
+  produces: Record<string, number>;
+}
+
 export interface PlanetRecord {
   planetId: string;
   colonyId: string;
@@ -107,11 +119,10 @@ export interface PlanetRecord {
   buildings: CountRow[];
   deposits: DepositRow[];
   /**
-   * What the planet's worked jobs make before modifiers, by modifier category
-   * (`planet_miners` → minerals): the base a governor's percentage bonus multiplies.
-   * Missing before extract version 4.
+   * What the planet's worked jobs make before modifiers, per economic category: the base a
+   * governor's percentage bonus multiplies. Missing before extract version 4.
    */
-  jobBase?: Record<string, Record<string, number>>;
+  jobBase?: JobBaseRow[];
   /** Monthly output and net (output minus upkeep) per resource key. */
   produces: Record<string, number>;
   net: Record<string, number>;

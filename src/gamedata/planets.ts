@@ -49,6 +49,11 @@ export interface PlanetGameData {
   zones?: Map<string, ZoneInfo>;
   /** Job type → its output. Missing in data loaded before governors. */
   jobOutput?: Map<string, JobOutput>;
+  /**
+   * Economic category → its parent (`planet_miners` → `planet_jobs_worker` → … → `planet_jobs`).
+   * A modifier on a category reaches every job under it. Missing before governors.
+   */
+  categoryParents?: Map<string, string>;
 }
 
 export const emptyPlanetGameData = (): PlanetGameData => ({
@@ -57,6 +62,7 @@ export const emptyPlanetGameData = (): PlanetGameData => ({
   resources: [],
   zones: new Map(),
   jobOutput: new Map(),
+  categoryParents: new Map(),
 });
 
 export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";
@@ -171,6 +177,21 @@ export function parseJobOutput(
     }
     into.set(key, { category: res.str("category") ?? "", produces });
   }
+}
+
+/** Collect `category → parent` from one common/economic_categories/*.txt file. */
+export function parseEconomicCategories(text: string, into: Map<string, string>): void {
+  for (const [key, block] of parse(text).items()) {
+    const parent = block instanceof PdxNode ? block.str("parent") : undefined;
+    if (parent) into.set(key, parent);
+  }
+}
+
+/** A category and its ancestors, nearest first. */
+export function categoryChain(category: string, parents: ReadonlyMap<string, string>): string[] {
+  const chain = [category];
+  for (let c = parents.get(category); c && !chain.includes(c); c = parents.get(c)) chain.push(c);
+  return chain;
 }
 
 /** Every resource in common/strategic_resources (energy, alloys, volatile_motes, sr_zro, …). */
