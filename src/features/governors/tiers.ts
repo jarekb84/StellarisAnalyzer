@@ -8,10 +8,10 @@
 export type Tier = "S" | "A" | "B" | "C" | "-";
 
 export const TIERS: [Tier, string][] = [
-  ["S", "S: most important"],
-  ["A", "A"],
-  ["B", "B"],
-  ["C", "C"],
+  ["S", "Most important"],
+  ["A", "Important"],
+  ["B", "Useful"],
+  ["C", "Rarely short"],
   ["-", "Ignore"],
 ];
 

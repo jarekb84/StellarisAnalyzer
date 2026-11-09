@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { JobBaseRow, PlanetRecord } from "@/features/planets/types";
 import { bestAssignment, reshuffle } from "./assign";
 import { modifierGains, traitBoosts } from "./effects";
+import { leaderRows, pickRows } from "./picks";
 import { candidates, governorScore, rankFor, sectorReach } from "./score";
 import { parseTiers, TIER_WEIGHT, weigher } from "./tiers";
 import type { LeaderRecord, LeaderTrait } from "./types";
@@ -65,6 +66,7 @@ function leader(over: Partial<LeaderRecord> & { leaderId: string }): LeaderRecor
 }
 
 const weigh = weigher({}, new Set(["volatile_motes"]));
+const opts0 = { includeCommanders: false, includePool: false };
 const FORGE = trait(
   "Forge Focused",
   { planet_jobs_alloys_produces_mult: 0.2 },
@@ -203,5 +205,41 @@ describe("reshuffle", () => {
     expect(candidates(leaders, withAll).map((l) => l.leaderId)).toEqual(["adm", "hire"]);
     const r = reshuffle(planets, leaders, withAll, weigh);
     expect(r.changes.map((c) => c.to?.leaderId)).toEqual(["adm"]);
+  });
+});
+
+describe("picks", () => {
+  const forgeWorld = planet({ planetId: "f", jobBase: [FOUNDRY] });
+  const farm = planet({ planetId: "farm", jobBase: [] });
+  const planets = [forgeWorld, farm];
+  const sage = leader({ leaderId: "sage", traits: [LAB], post: "governor", colonyId: "cf" });
+  const smith = leader({ leaderId: "smith", traits: [FORGE], level: 2 });
+  const vet = leader({ leaderId: "vet", level: 7 });
+  const env = leader({ leaderId: "env", class: "envoy", post: "envoy" });
+  const leaders = [sage, smith, vet, env];
+
+  it("names the best pick and the gain over the governor now", () => {
+    const rows = pickRows(planets, leaders, candidates(leaders, opts0), weigh);
+    const f = rows.find((r) => r.p.planetId === "f");
+    expect(f?.current?.leaderId).toBe("sage");
+    expect(f?.best?.leader.leaderId).toBe("smith");
+    expect(f?.gain).toBe(24);
+  });
+
+  it("falls back to the highest-level free leader where no trait helps", () => {
+    const farmRow = pickRows(planets, leaders, candidates(leaders, opts0), weigh).find(
+      (r) => r.p.planetId === "farm",
+    );
+    expect(farmRow?.best).toBeUndefined();
+    expect(farmRow?.anyone?.leaderId).toBe("vet");
+  });
+
+  it("lists every leader who could govern, with where they'd add the most", () => {
+    const rows = leaderRows(planets, leaders, ["alloys"], weigh);
+    expect(rows.map((r) => r.l.leaderId)).toEqual(["sage", "smith", "vet"]);
+    const s = rows.find((r) => r.l.leaderId === "smith");
+    expect(s?.top.map((t) => t.p.planetId)).toEqual(["f"]);
+    expect(s?.boosts.map((b) => b.resource)).toEqual(["alloys", "alloys"]);
+    expect(rows.find((r) => r.l.leaderId === "sage")?.now?.value).toBe(0);
   });
 });

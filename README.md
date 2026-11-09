@@ -1,7 +1,7 @@
 # Stellaris Analyzer
 
 A web app that reads your Stellaris saves and keeps what it finds, so you can see trends and act
-on them instead of clicking through every planet or keeping a spreadsheet. It has two tools.
+on them instead of clicking through every planet or keeping a spreadsheet. It has three tools.
 
 **Planets.** Every colony you own, from every save you import:
 
@@ -15,12 +15,15 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   robot / machine pops, main species.
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
   other districts, zones in place, strategic resources, other deposit bonuses.
+- **Output:** what each planet makes a month, one sortable column per resource (hover for net),
+  beside its governor: sort by alloys to find the forge worlds a governor's bonus would help.
 - **Plan:** set what each world should become (and notes), next to the roles it suits and **which
   zone to put in each district's specialization slots**. Advice comes from what the planet has, not
   what's built: size, district room, and strategic deposits. A deposit lets one rural district
   extract it (gases in agriculture, motes in generator, crystals in mining districts), and the city
   zone whose buildings consume it pairs with it (gases → society research, motes → physics or
   foundries, crystals → engineering, factories, unity or trade), read from the game's own files.
+  The strategic resource columns repeat here.
 - **Cues:** idle pops and where to resettle them, jobs running out, housing full, stability, crime,
   amenities, a sector without a governor, enforcers where crime is already low, soldiers, a plan
   that doesn't match the designation.
@@ -31,6 +34,25 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
 
 Hide the sidebar with « for more room; the table's header and planet column stay in view as you
 scroll.
+
+**Governors.** Which leader should govern which planet, from their traits and what each planet
+makes:
+
+- **By planet:** its governor now and what their traits add, the best pick (wherever they serve
+  now) and how much more they'd add, sorted by that gain. A sector capital's governor also counts
+  their sector bonus on the sector's planets without a governor of their own. Planets no trait
+  helps get the highest-level free leader.
+- **By leader:** what each leader's traits boost (planet and sector), what they add now, and the
+  colonies they'd add the most to.
+- **Reshuffle:** the set of moves that adds the most across the empire, one leader per colony, so a
+  leader who suits five planets goes where they matter most.
+- **Your tiers:** gains are weighed by how much you value each resource (S alloys, A unity and
+  research, B energy, minerals, consumer goods, trade and strategic resources, C food), each tier
+  counting double the one below. Change any of them above the table.
+- Choose whether admirals and generals (they'd leave their fleet) and leaders for hire count.
+
+Values are estimates: a trait's +10% adds to the base output of the jobs it covers, read from the
+game files, and the save doesn't record what each job makes after other bonuses.
 
 **Battles.** Every fleet battle, with the per-weapon tables the in-game _Fleet Combat Stats_ window
 can't show:
@@ -57,8 +79,8 @@ doesn't have. In Firefox, use _Open a save file_ instead.
 1. **Setup → Game data.** Drag your Stellaris install folder onto the drop box. To find it in Steam:
    right-click Stellaris → Manage → Browse local files.
    - Browsers won't let a site _open_ folders under `C:\Program Files`, but dropping a folder works.
-   - The app reads the English localisation, weapon templates, icons, and the deposit, job, zone,
-     building and resource definitions.
+   - The app reads the English localisation, weapon templates, icons, leader traits, and the
+     deposit, job, zone, building, resource and economic category definitions.
    - Repeat this after a game update, or when the app asks (a new version reads more). Then click
      **All new** to re-read your saves.
 2. **Setup → Save games folder.** Pick `Documents\Paradox Interactive\Stellaris\save games`.
@@ -71,7 +93,7 @@ doesn't have. In Firefox, use _Open a save file_ instead.
 a point to every planet's trends. The game keeps a battle's combat stats for only **about two in-game
 months**, so import within that window after a fight.
 
-**Setup → History** downloads a JSON backup (battles, planet snapshots and your plans), or merges one
+**Setup → History** downloads a JSON backup (battles, planet and leader snapshots and your plans), or merges one
 back in. Clearing this site's data in the browser deletes the history.
 
 ### What the game doesn't record

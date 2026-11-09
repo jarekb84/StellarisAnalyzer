@@ -107,7 +107,9 @@ export function reshuffle(
   picked.forEach((col, i) => {
     const c = planets[col];
     const l = pool[i];
-    if (c && l) placed.set(c.colonyId, l);
+    // Moving a leader to where their traits add nothing ties with "no post": leave them be.
+    if (c && l && (l.colonyId === c.colonyId || Math.abs(score(l, c)) >= 0.5))
+      placed.set(c.colonyId, l);
   });
 
   const governorOf = new Map(leaders.filter((l) => l.colonyId).map((l) => [l.colonyId, l]));
@@ -118,9 +120,6 @@ export function reshuffle(
     if (from?.leaderId === to?.leaderId) continue;
     const before = score(from ?? undefined, c);
     const after = score(to ?? undefined, c);
-    // A leader whose traits do nothing here, onto an empty colony: a tie with "no post", not a
-    // move worth making (their old colony's change still shows).
-    if (!from && Math.abs(after) < 0.5) continue;
     changes.push({ colony: c, from, to, before, after });
   }
   changes.sort((a, b) => b.after - b.before - (a.after - a.before));

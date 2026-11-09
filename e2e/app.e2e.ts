@@ -95,6 +95,9 @@ test("load game data, import saves, read planets, a battle and a species", async
   await page.screenshot({ path: join(SHOTS, "3-population.png") });
   await page.getByRole("tab", { name: "Land & resources" }).click();
   await page.screenshot({ path: join(SHOTS, "4-land.png") });
+  await page.getByRole("tab", { name: "Output" }).click();
+  await expect(page.locator("table.planets th img.gicon").first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, "4b-output.png") });
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator(".advice .zone").first()).toBeVisible();
   await page.locator(".plan-pick select").first().selectOption("unity");
@@ -106,12 +109,26 @@ test("load game data, import saves, read planets, a battle and a species", async
   await expect(page.locator(".planet-detail .plan-pick select")).toHaveValue("unity");
   await page.screenshot({ path: join(SHOTS, "6-planet.png"), fullPage: true });
 
+  // Governors: by planet, by leader, and the reshuffle.
+  await page.getByRole("tab", { name: "Governors" }).click();
+  await expect(page.locator(".governors h2")).toContainText("Governors");
+  await expect(page.locator(".governors table.planets tbody tr").first()).toBeVisible();
+  await expect(page.locator(".governors .score").first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, "6b-governors.png") });
+  await page.getByRole("tab", { name: "By leader" }).click();
+  await page.screenshot({ path: join(SHOTS, "6c-leaders.png") });
+  await page.getByRole("tab", { name: "Reshuffle" }).click();
+  await page.screenshot({ path: join(SHOTS, "6d-reshuffle.png") });
+
   // Battles: import a save that still has one, open the newest battle, then a species.
   await page.getByRole("tab", { name: "Battles" }).click();
   const withBattles = newestSaveWithBattles();
   test.skip(!withBattles, "no save on disk still holds combat stats");
   await page.locator('input[type="file"][accept=".sav"]').setInputFiles(withBattles as string);
-  await expect(page.locator(".status.ok")).toContainText("new battle", { timeout: 60_000 });
+  await expect(page.locator(".status.ok")).toContainText("battle", { timeout: 60_000 });
+  // A new battle opens by itself; one already imported with the folder doesn't.
+  if (!(await page.locator(".battle h2").isVisible()))
+    await page.locator(".tree .battle-item").first().click();
   await expect(page.locator(".battle h2")).toContainText("Battle of", { timeout: 10_000 });
   await expect(page.locator(".weapons tbody tr").first()).toBeVisible();
   await expect(page.locator(".wicon").first()).toHaveAttribute("src", /^data:image\/png/);

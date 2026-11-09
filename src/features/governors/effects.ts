@@ -116,7 +116,9 @@ export function traitGains(
  * leader list. `resources` are the keys to recognise in modifier names.
  */
 export interface Boost {
+  /** "" when it boosts every resource of some jobs (`planet_researchers_produces_mult`). */
   resource: string;
+  key: string;
   scope: "planet" | "sector";
   value: number;
   kind: "mult" | "add";
@@ -133,7 +135,7 @@ export function traitBoosts(traits: readonly LeaderTrait[], resources: readonly 
         if (!m) continue;
         const stem = key.slice(0, m.index);
         const resource = longestFirst.find((r) => stem.endsWith(`_${r}`)) ?? "";
-        out.push({ resource, scope, value, kind: m[1] as "mult" | "add", trait: t.name });
+        out.push({ resource, key, scope, value, kind: m[1] as "mult" | "add", trait: t.name });
       }
   return out;
 }
