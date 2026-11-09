@@ -3,6 +3,7 @@
  * opened gamestate; a new tool adds its extractor here and its field to SaveExtract.
  */
 import { type BattleExtract, extractBattles } from "@/features/battles/extract";
+import { extractLeaders, type LeaderExtract } from "@/features/governors/extract";
 import { extractPlanets, type PlanetExtract } from "@/features/planets/extract";
 import type { ComponentInfo } from "@/gamedata/components";
 import type { TraitInfo } from "@/gamedata/leaders";
@@ -28,6 +29,7 @@ export interface SaveExtract {
   meta: SaveMeta;
   battles: BattleExtract;
   planets: PlanetExtract;
+  leaders: LeaderExtract;
 }
 
 export function extractSave(text: string, opts: ExtractOptions): SaveExtract {
@@ -37,5 +39,6 @@ export function extractSave(text: string, opts: ExtractOptions): SaveExtract {
     meta: gs.meta(),
     battles: extractBattles(gs, { playthroughId, saveName, ...game }),
     planets: extractPlanets(gs, game),
+    leaders: extractLeaders(gs, game),
   };
 }

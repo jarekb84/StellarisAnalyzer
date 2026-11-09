@@ -124,6 +124,38 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 - **When a building slot unlocks.** Zones can unlock slots per district built
   (`districts_per_building`); the app counts a zone's full slot count.
 
+## Leaders and governors
+
+| Need                    | Where                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The player's leaders    | `country[player].owned_leaders` → `leaders[id]`                                                                                               |
+| Leaders for hire        | `country[player].modules.standard_leader_module.leaders` (the recruitment pool; their `country` isn't the player's)                           |
+| Name, class, level, age | `leaders[id].name.full_names`, `class` (official, commander, scientist, envoy), `level`, `age`                                                |
+| Traits                  | `traits="leader_trait_…"`, repeated; subclasses are traits too (`subclass_official_governor`)                                                 |
+| Where a leader serves   | `leaders[id].location { type id }`: `planet` + a **colony** id, `ship`, `army`, `spy_network`, `galactic_community`, `federation`; none: free |
+| Governor                | `colony[id].governor`. A `planet` location is a governorship only when that colony names the leader.                                          |
+| Ruler, council          | `country.ruler`; `country.government.council_positions` → top-level `council_positions.council_positions[id].leader`                          |
+
+- **Councilors keep their other post.** A governor or an admiral can also hold a council seat.
+- **Several leaders share a name.** Names come from the species' name list, so two "Lokorik"s are
+  normal; the app keys leaders by id.
+
+### From the install folder
+
+- **Trait effects** (`common/traits`, the entries with `leader_class`): `planet_modifier` applies to
+  the colony the leader governs; `sector_modifier` to every system of the sector when the leader
+  governs the sector capital, **but not to planets with their own governor**
+  (`000_documentation_leader_traits.txt`). Triggered variants come in exclusive pairs (gestalt,
+  nomad, hive…); the app reads the regular empire's.
+- **Output keys.** `planet_jobs_<resource>_produces_mult` (all jobs), `planet_<category>_<resource>_produces_mult|add`
+  (`planet_miners_minerals_produces_add`), `planet_jobs_<stratum>_produces_mult`, `planet_jobs_produces_mult`.
+  Upkeep, stability, crime, housing and build-speed keys are effects too but don't make anything.
+- **What a job makes** (`common/pop_jobs`): `resources { category = planet_miners produces = { minerals = 4 } }`,
+  per job of 100 workforce. Some jobs use inline scripts (`output/foundry_output`). Triggered
+  `produces` blocks are job swaps and civic variants. The planet's output is about 2–3× its jobs'
+  base: the rest is modifiers, and a governor's percentage adds to those, so it multiplies the
+  **base**, not the planet's output.
+
 ## Browser constraints
 
 - **The install folder.** Chromium refuses File System Access handles under `C:\Program Files` (and

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { groupBattles } from "@/features/battles/grouping";
 import type { BattleRecord } from "@/features/battles/types";
+import type { LeaderRecord } from "@/features/governors/types";
 import { savePlan } from "@/features/planets/store";
 import type { PlanetRecord } from "@/features/planets/types";
 import type { SaveExtract } from "@/parse/save";
@@ -41,6 +42,7 @@ const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
   battles: { records: battles, power: { "12": 340 } },
   planets: { planets: [], resourceNames: {}, strategic: [] },
+  leaders: { leaders: [] },
 });
 
 describe("storeExtract", () => {
@@ -109,7 +111,7 @@ describe("loose files", () => {
 });
 
 describe("planets", () => {
-  it("keeps one snapshot per save date, and moves snapshots and plans with an adopted playthrough", async () => {
+  it("keeps one snapshot per save date, and moves snapshots, plans and leaders with an adopted playthrough", async () => {
     database = fresh();
     const withPlanet = (date: string): SaveExtract => ({
       ...extract(date, []),
@@ -117,6 +119,9 @@ describe("planets", () => {
         planets: [{ planetId: "7", name: "Unity", pops: 4500 } as PlanetRecord],
         resourceNames: {},
         strategic: [],
+      },
+      leaders: {
+        leaders: [{ leaderId: "5", name: "Ada", post: "governor", colonyId: "7" } as LeaderRecord],
       },
     });
     const loose = await storeExtract(
@@ -137,6 +142,12 @@ describe("planets", () => {
     expect(snaps.map((x) => x.id)).toEqual(["cwm_9|2240.02.01", "cwm_9|2241.02.01"]);
     const plan = await database.plans.get("cwm_9|7");
     expect(plan).toMatchObject({ playthroughId: "cwm_9", role: "unity", notes: "keep it growing" });
+    const leaders = await database.leaders
+      .where("playthroughId")
+      .equals("cwm_9")
+      .sortBy("gameDate");
+    expect(leaders.map((x) => x.id)).toEqual(["cwm_9|2240.02.01", "cwm_9|2241.02.01"]);
+    expect(leaders[0]?.leaders[0]?.name).toBe("Ada");
     expect((await database.saves.get("cwm_9/autosave.sav"))?.extractVersion).toBeGreaterThan(1);
   });
 });

@@ -77,6 +77,8 @@ export interface PlanetRecord {
   /** The governor of the sector's capital, if any. */
   sectorGovernor: string | null;
   governor: string | null;
+  /** The governor's leader id. Missing in snapshots imported before extract version 4. */
+  governorId?: string | null;
   colonizedOn: string;
   automation: boolean;
 
@@ -104,6 +106,12 @@ export interface PlanetRecord {
   zoneSlots?: ZoneSlotRow[];
   buildings: CountRow[];
   deposits: DepositRow[];
+  /**
+   * What the planet's worked jobs make before modifiers, by modifier category
+   * (`planet_miners` → minerals): the base a governor's percentage bonus multiplies.
+   * Missing before extract version 4.
+   */
+  jobBase?: Record<string, Record<string, number>>;
   /** Monthly output and net (output minus upkeep) per resource key. */
   produces: Record<string, number>;
   net: Record<string, number>;

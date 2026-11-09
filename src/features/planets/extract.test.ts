@@ -1,29 +1,14 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type GameData, readGameData } from "@/gamedata/load";
 import { readSaveText } from "@/parse/gamestate";
 import { extractSave } from "@/parse/save";
-import { exists, GAME_DIR, NodeSource, SAVE_DIR } from "@/test/nodeSource";
+import { exists, GAME_DIR, NodeSource, newestSave } from "@/test/nodeSource";
 
 /**
  * The real pipeline against the local install and the newest save on disk.
  * Skipped on machines without Stellaris (CI).
  */
-function newestSave(): { path: string; folder: string } | null {
-  if (!exists(SAVE_DIR)) return null;
-  let best: { path: string; folder: string; mtime: number } | null = null;
-  for (const folder of readdirSync(SAVE_DIR)) {
-    const dir = join(SAVE_DIR, folder);
-    if (!statSync(dir).isDirectory()) continue;
-    for (const f of readdirSync(dir)) {
-      const mtime = statSync(join(dir, f)).mtimeMs;
-      if (f.endsWith(".sav") && (!best || mtime > best.mtime))
-        best = { path: join(dir, f), folder, mtime };
-    }
-  }
-  return best;
-}
 
 const save = newestSave();
 

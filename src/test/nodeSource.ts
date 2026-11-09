@@ -17,6 +17,22 @@ export function exists(path: string): boolean {
   }
 }
 
+/** The newest .sav under the save-games folder, and its playthrough folder. */
+export function newestSave(): { path: string; folder: string } | null {
+  if (!exists(SAVE_DIR)) return null;
+  let best: { path: string; folder: string; mtime: number } | null = null;
+  for (const folder of readdirSync(SAVE_DIR)) {
+    const dir = join(SAVE_DIR, folder);
+    if (!statSync(dir).isDirectory()) continue;
+    for (const f of readdirSync(dir)) {
+      const mtime = statSync(join(dir, f)).mtimeMs;
+      if (f.endsWith(".sav") && (!best || mtime > best.mtime))
+        best = { path: join(dir, f), folder, mtime };
+    }
+  }
+  return best;
+}
+
 /** The install folder read straight from disk, for tests that run against a real game. */
 export class NodeSource implements FileSource {
   constructor(private readonly root: string) {}

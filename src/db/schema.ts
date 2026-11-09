@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { Playthrough, SaveRecord } from "@/domain/types";
 import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
+import type { LeaderSnapshot } from "@/features/governors/types";
 import type { PlanetPlan, PlanetSnapshot } from "@/features/planets/types";
 import type { ComponentInfo } from "@/gamedata/components";
 import type { TraitInfo } from "@/gamedata/leaders";
@@ -38,6 +39,7 @@ export class DebriefDb extends Dexie {
   power!: EntityTable<PowerSnapshot, "id">;
   planets!: EntityTable<PlanetSnapshot, "id">;
   plans!: EntityTable<PlanetPlan, "id">;
+  leaders!: EntityTable<LeaderSnapshot, "id">;
   icons!: EntityTable<IconRow, "sprite">;
   gamedata!: Table<GameDataRow, GameDataRow["id"]>;
   settings!: EntityTable<SettingRow, "key">;
@@ -59,6 +61,9 @@ export class DebriefDb extends Dexie {
       planets: "id, playthroughId, gameDate",
       plans: "id, playthroughId",
     });
+    this.version(3).stores({
+      leaders: "id, playthroughId, gameDate",
+    });
   }
 }
 
@@ -67,10 +72,13 @@ export class DebriefDb extends Dexie {
  * `playthroughId` is indexed. Adopting a loose playthrough moves all of them.
  */
 export function playthroughTables(database: DebriefDb) {
-  return [database.battles, database.power, database.planets, database.plans] as Table<
-    { id: string; playthroughId: string },
-    string
-  >[];
+  return [
+    database.battles,
+    database.power,
+    database.planets,
+    database.plans,
+    database.leaders,
+  ] as Table<{ id: string; playthroughId: string }, string>[];
 }
 
 export const db = new DebriefDb();

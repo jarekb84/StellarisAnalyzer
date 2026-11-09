@@ -129,6 +129,20 @@ function readGroups(ctx: Context, colony: PdxNode, work: Occupation): PopGroupRo
 /** Placeholder jobs that mean "nothing to do": civilian, slave_unemployment, … */
 const IDLE_JOB = /^civilian$|unemployment/;
 
+/** Worked jobs' output before modifiers, by the jobs' modifier category. */
+function jobBase(ctx: Context, jobs: JobRow[]): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const j of jobs) {
+    const info = ctx.data.jobOutput?.get(j.type);
+    if (!info || !j.filled) continue;
+    const cat = out[info.category] ?? {};
+    out[info.category] = cat;
+    for (const [r, n] of Object.entries(info.produces))
+      cat[r] = round((cat[r] ?? 0) + (n * j.filled) / 100, 2);
+  }
+  return out;
+}
+
 function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work: Occupation } {
   const table = ctx.gs.table("pop_jobs");
   const jobs: JobRow[] = [];
@@ -258,6 +272,7 @@ function readColony(
     sectorCapital: sector?.capital === colonyId,
     sectorGovernor: leaderName(ctx, capitalColony?.str("governor")),
     governor: leaderName(ctx, colony.str("governor")),
+    governorId: ctx.leaders.get(colony.str("governor")) ? (colony.str("governor") ?? null) : null,
     colonizedOn: planet.str("colonize_date") ?? "",
     automation: colony.node("automation")?.str("enabled") === "yes",
     pops: Math.round(colony.num("num_sapient_pops")),
@@ -277,6 +292,7 @@ function readColony(
     zoneSlots,
     buildings: counts(buildings, loc),
     deposits,
+    jobBase: jobBase(ctx, jobs),
     produces: numbers(colony.node("produces")),
     net: numbers(colony.node("profits")),
   };

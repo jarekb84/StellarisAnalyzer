@@ -1,4 +1,5 @@
 import { type BattleStoreResult, storeBattles } from "@/features/battles/store";
+import { storeLeaders } from "@/features/governors/store";
 import { storePlanets } from "@/features/planets/store";
 import type { Rgba } from "@/gamedata/dds";
 import type { GameDataWithIcons } from "@/gamedata/load";
@@ -22,8 +23,9 @@ export interface StoreResult extends BattleStoreResult {
 /**
  * Bumped when an import starts reading something new from saves, so "All new"
  * re-reads saves imported before. 2: planets. 3: zone slots and their buildings.
+ * 4: leaders, planet governor ids and job output.
  */
-export const EXTRACT_VERSION = 3;
+export const EXTRACT_VERSION = 4;
 
 /** Placeholder the worker uses in record ids when the playthrough isn't known yet. */
 export const PENDING_PLAYTHROUGH = "\u0000pending";
@@ -110,6 +112,7 @@ export async function storeExtract(
       });
       battles = await storeBattles(database, extract.battles, playthroughId, save);
       planets = await storePlanets(database, extract.planets, playthroughId, save);
+      await storeLeaders(database, extract.leaders, playthroughId, save);
       await database.saves.put({
         id: `${playthroughId}/${info.fileName}`,
         playthroughId,
