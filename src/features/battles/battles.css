@@ -178,6 +178,23 @@ ul.insights li {
   padding: 4px 14px;
   font-weight: 600;
 }
+.est-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.est-toggle.on {
+  color: var(--text);
+}
+/* A number split off a recorded total (estimates on). */
+.est {
+  font-style: italic;
+}
 
 .bsec {
   scroll-margin-top: 48px;
@@ -225,10 +242,6 @@ ul.insights li {
   margin-left: 4px;
   vertical-align: middle;
   border-radius: 2px;
-}
-
-.note.est {
-  margin-top: 4px;
 }
 
 /* Tree rows: a caret, an indent per level, quieter sub-rows. */

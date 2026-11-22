@@ -4,6 +4,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Damage, Shots } from "./analysis";
 import { allKeys, type BreakdownNode } from "./breakdown";
 import { type CellOpts, DmgCell, type Scale, ShareBar, ShotCells, scaleOf } from "./cells";
+import { known } from "./estimates";
 import { LAYER_ICON, LAYER_LABEL, num } from "./format";
 import { StatIcon } from "./icons";
 import { LAYERS } from "./types";
@@ -93,13 +94,15 @@ export interface TreeTableProps {
   /** Ships in a group, when it can be counted (single battles). */
   ships?: (n: BreakdownNode) => number | null;
   opts: CellOpts;
+  /** Show values split off a recorded total (in italics), or leave them blank. */
+  estimates: boolean;
   /** Share column: of all damage, or of all shots (who drew fire). */
   share: "damage" | "shots";
   titles: { share: string; hit: string; dodged: string; missed: string; shots: string };
 }
 
 export function TreeTable(props: TreeTableProps) {
-  const { nodes, opts, share, titles, ships } = props;
+  const { nodes, opts, share, titles, ships, estimates } = props;
   const x = useExpansion();
   const total = { damage: new Damage(), shots: new Shots() };
   for (const n of nodes) {
@@ -116,6 +119,8 @@ export function TreeTable(props: TreeTableProps) {
     list.map((n) => {
       const open = x.open.has(n.key);
       const count = ships?.(n);
+      const dmg = known(n.dmgExact, estimates);
+      const shots = known(n.shotsExact, estimates);
       return (
         <Fragment key={n.key}>
           <tr className={depth ? `sub d${depth}` : undefined}>
@@ -131,11 +136,11 @@ export function TreeTable(props: TreeTableProps) {
             </td>
             {ships && <td className="n">{count ? num(count) : ""}</td>}
             {LAYERS.map((l) => (
-              <DmgCell key={l} d={n.damage} layer={l} scale={scale} opts={opts} />
+              <DmgCell key={l} d={n.damage} layer={l} scale={scale} opts={opts} known={dmg} />
             ))}
-            <DmgCell d={n.damage} layer={null} scale={scale} opts={opts} />
-            <ShareBar value={shareOf(n)} />
-            <ShotCells s={n.shots} />
+            <DmgCell d={n.damage} layer={null} scale={scale} opts={opts} known={dmg} />
+            <ShareBar value={shareOf(n)} known={share === "damage" ? dmg : shots} />
+            <ShotCells s={n.shots} known={shots} />
           </tr>
           {open && rows(n.children, depth + 1)}
         </Fragment>

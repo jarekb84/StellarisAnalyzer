@@ -150,6 +150,40 @@ describe("breakdown", () => {
   });
 });
 
+describe("recorded or split", () => {
+  const parts = combatParts([battle], lookup);
+  const keys = groupKeys(battle, "ours");
+
+  it("calls a group recorded only when it holds all of each row it draws on", () => {
+    const byFleet = breakdown(parts.ourFire, ["fleet", "design", "weapon"], keys);
+    const b = byFleet.find((n) => n.id === "1");
+    // B's lasers are shared with A, so B's total is a split; only B's "11"s carry torpedoes.
+    expect(b?.dmgExact).toBe(false);
+    const torp = b?.children.find((n) => n.id === "11")?.children.find((n) => n.id === "TORP");
+    expect(torp?.dmgExact).toBe(true);
+    // All the lasers together are recorded; the ships carrying them are a split.
+    const laser = breakdown(parts.ourFire, ["weapon", "design"], keys).find(
+      (n) => n.id === "LASER",
+    );
+    expect(laser?.dmgExact).toBe(true);
+    expect(laser?.children[0]?.dmgExact).toBe(false);
+  });
+
+  it("keeps shots at each of our designs recorded, and the damage it took split", () => {
+    const lancer = breakdown(parts.onUs, ["design"], keys).find((n) => n.id === "10");
+    expect(lancer?.shotsExact).toBe(true);
+    expect(lancer?.dmgExact).toBe(false);
+  });
+
+  it("in the summary, sides and enemy fleets are recorded; our fleets' damage isn't", () => {
+    const [ours, theirs] = forceSummary(battle, parts);
+    expect(ours?.dealtFrom.exact).toBe(true);
+    expect(ours?.children.find((n) => n.id === "0")?.dealtFrom.exact).toBe(false);
+    expect(theirs?.children[0]?.dealtFrom.exact).toBe(true);
+    expect(theirs?.children[0]?.takenFrom.exact).toBe(true);
+  });
+});
+
 describe("forceSummary", () => {
   it("adds up what each side, fleet and design dealt and took", () => {
     const [ours, theirs] = forceSummary(battle, combatParts([battle], lookup));

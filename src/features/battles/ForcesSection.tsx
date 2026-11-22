@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import { type CombatView, type Damage, lostIn, shipsIn } from "./analysis";
 import { type ForceNode, forceSummary, type Side } from "./breakdown";
+import { HIDDEN_TIP, type Known, known } from "./estimates";
 import { LAYER_LABEL, num, pct } from "./format";
 import { RowLabel } from "./labels";
 import type { Parts } from "./parts";
@@ -12,10 +13,24 @@ import { type FleetRecord, LAYERS, type PowerSnapshot } from "./types";
 const layersTitle = (d: Damage) =>
   LAYERS.map((l) => `${LAYER_LABEL[l]} ${num(d.dealt[l])}`).join(" · ");
 
-function DamageValue({ d }: { d: Damage }) {
+function DamageValue({ d, k }: { d: Damage; k: Known }) {
+  if (d.total < 1) return <td className="n" />;
+  if (k === "hidden") return <td className="n" title={HIDDEN_TIP} />;
+  const est = k === "estimated";
   return (
-    <td className="n" title={layersTitle(d)}>
-      {d.total >= 1 ? num(d.total) : ""}
+    <td className={est ? "n est" : "n"} title={`${est ? "≈ estimated · " : ""}${layersTitle(d)}`}>
+      {num(d.total)}
+    </td>
+  );
+}
+
+/** A share or rate of the shots aimed at a row. */
+function ShotValue({ value, k, title }: { value: number | null; k: Known; title: string }) {
+  if (value === null) return <td className="n" />;
+  if (k === "hidden") return <td className="n" title={HIDDEN_TIP} />;
+  return (
+    <td className={k === "estimated" ? "n est" : "n"} title={title}>
+      {pct(value)}
     </td>
   );
 }
@@ -25,11 +40,13 @@ export function ForcesSection({
   parts,
   before,
   afterDate,
+  estimates,
 }: {
   view: CombatView;
   parts: Parts;
   before: PowerSnapshot | null;
   afterDate: string;
+  estimates: boolean;
 }) {
   const x = useExpansion();
   const sides = forceSummary(view, parts);
@@ -86,6 +103,8 @@ export function ForcesSection({
       const lost = n.level === "design" ? 0 : fleetsOf(n).reduce((s, f) => s + lostIn(f), 0);
       const count = ships(n);
       const enemy: Side = n.side === "ours" ? "theirs" : "ours";
+      const shots = known(n.shotsFrom.exact, estimates);
+      const aimed = n.shotsAt.total >= 0.5;
       return (
         <Fragment key={n.key}>
           <tr className={depth ? `sub d${depth}` : "side-row"}>
@@ -104,16 +123,18 @@ export function ForcesSection({
               {lost || ""}
             </td>
             {powerCells(n)}
-            <DamageValue d={n.dealt} />
-            <DamageValue d={n.taken} />
-            <td className="n">
-              {n.level !== "side" && n.shotsAt.total >= 0.5
-                ? pct(n.shotsAt.total / shotsTotal(n.side))
-                : ""}
-            </td>
-            <td className="n" title={`${enemy === "ours" ? "Our" : "Their"} shots it dodged`}>
-              {n.shotsAt.total >= 0.5 ? pct(n.shotsAt.ratio("evades")) : ""}
-            </td>
+            <DamageValue d={n.dealt} k={known(n.dealtFrom.exact, estimates)} />
+            <DamageValue d={n.taken} k={known(n.takenFrom.exact, estimates)} />
+            <ShotValue
+              value={n.level !== "side" && aimed ? n.shotsAt.total / shotsTotal(n.side) : null}
+              k={shots}
+              title={`Share of ${enemy === "ours" ? "our" : "their"} shots aimed at it`}
+            />
+            <ShotValue
+              value={aimed ? n.shotsAt.ratio("evades") : null}
+              k={shots}
+              title={`${enemy === "ours" ? "Our" : "Their"} shots it dodged`}
+            />
           </tr>
           {open && rows(n.children, depth + 1)}
         </Fragment>
@@ -143,13 +164,13 @@ export function ForcesSection({
             </th>
             <th
               className="n"
-              title="Damage dealt. Recorded per weapon; ≈ for our fleets and ships, each weapon's damage is split across the ships carrying it. Hover a value for hull, armor and shields."
+              title="Damage dealt. Recorded per weapon and enemy fleet; for our fleets and ships it's an estimate (see the switch above). Hover a value for hull, armor and shields."
             >
               Dealt
             </th>
             <th
               className="n"
-              title="Damage taken. Recorded per enemy fleet; ≈ for our fleets, ships and their classes, split by the hits each took. Hover a value for hull, armor and shields."
+              title="Damage taken. Recorded per enemy fleet; for their classes and our fleets and ships it's split by the hits each took (an estimate). Hover a value for hull, armor and shields."
             >
               Taken
             </th>

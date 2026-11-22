@@ -13,6 +13,7 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Defenses grouped the same way: who drew fire, dodged, and which layers soaked it, for either side                                        | Defenses section                            |
 | Cells as % of their column (a weapon's part of all hull damage), and colour by effectiveness against the layer instead of a heat map     | `cells.tsx`, `signals.ts`                   |
 | Clearer battle headings, and a sticky nav to jump between sections                                                                       | `BattleReport.tsx`, `battles.css`           |
+| Recorded numbers by default; a remembered switch fills per-fleet and per-ship numbers in from fleets and loadouts (in italics)           | `estimates.tsx`, `parts.ts` (`Sources`)     |
 | Planet list read from saves instead of a hand-kept spreadsheet                                                                           | `src/features/planets/extract.ts`           |
 | Size, designation, open districts, housing (cap), pops, utilization, available jobs, idle pops ("denizens"), growth, strategic resources | Overview tab                                |
 | Pops broken down by species, stratum and robots / machines; idle robots                                                                  | Population tab, planet page                 |

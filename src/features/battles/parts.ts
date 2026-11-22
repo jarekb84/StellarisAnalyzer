@@ -12,12 +12,38 @@
  *                                               by the hits each design took
  *   damage taken per one of our fleets          estimated: a design's share split across our
  *                                               fleets by how many of it each flies
+ *
+ * Each slice remembers which recorded rows it draws on and what share of each (`Sources`). A
+ * group holding all of every row it draws on is as good as recorded: a weapon only one design in
+ * one fleet carries, a design only one fleet flies. Anything less is a split, and the report shows
+ * it only when estimates are on.
  */
 import { Damage, Shots } from "./analysis";
 import type { DamageRow, FleetRecord, ShotRow } from "./types";
 
 /** A design's components at a growth stage (the last stage when unknown); null if never read. */
 export type LoadoutLookup = (design: string, stage?: number) => Record<string, number> | null;
+
+/** Which recorded rows a value draws on, and what share of each. */
+export class Sources {
+  private readonly shares = new Map<string, number>();
+
+  add(key: string, share: number): this {
+    this.shares.set(key, (this.shares.get(key) ?? 0) + share);
+    return this;
+  }
+
+  merge(other: Sources): this {
+    for (const [k, v] of other.shares) this.add(k, v);
+    return this;
+  }
+
+  /** Holds all of every row it draws on: nothing in it was split off a bigger number. */
+  get exact(): boolean {
+    for (const v of this.shares.values()) if (v < 1 - 1e-6) return false;
+    return true;
+  }
+}
 
 /** One slice of fire. */
 export interface Part {
@@ -28,6 +54,22 @@ export interface Part {
   weapon: string;
   damage: Damage;
   shots: Shots;
+  /** The recorded rows its damage and its shots come from. */
+  dmgFrom: Sources;
+  shotsFrom: Sources;
+}
+
+type DamageLike = Parameters<Damage["add"]>[0];
+type ShotsLike = Parameters<Shots["add"]>[0];
+
+function addDamage(p: Part, row: DamageLike, source: string, share = 1) {
+  p.damage.add(row, share);
+  p.dmgFrom.add(source, share);
+}
+
+function addShots(p: Part, row: ShotsLike, source: string, share = 1) {
+  p.shots.add(row, share);
+  p.shotsFrom.add(source, share);
 }
 
 export interface Parts {
@@ -57,7 +99,15 @@ class Slices {
     const key = `${fleet}|${design}|${weapon}`;
     let p = this.map.get(key);
     if (!p) {
-      p = { fleet, design, weapon, damage: new Damage(), shots: new Shots() };
+      p = {
+        fleet,
+        design,
+        weapon,
+        damage: new Damage(),
+        shots: new Shots(),
+        dmgFrom: new Sources(),
+        shotsFrom: new Sources(),
+      };
       this.map.set(key, p);
     }
     return p;
@@ -108,7 +158,13 @@ interface Carrier {
   design: string;
 }
 
-function battleParts(b: CombatSource, lookup: LoadoutLookup, oursAt: number, theirsAt: number) {
+function battleParts(
+  b: CombatSource,
+  lookup: LoadoutLookup,
+  oursAt: number,
+  theirsAt: number,
+  bi: number,
+) {
   const ourFire = new Slices();
   const theirFire = new Slices();
   const onThem = new Slices();
@@ -141,24 +197,29 @@ function battleParts(b: CombatSource, lookup: LoadoutLookup, oursAt: number, the
     for (const [c, share] of shares(holders, unknown)) {
       const part = ourFire.at(c.fleet, c.design, weapon);
       const d = dealt.get(weapon);
-      if (d) part.damage.add(d, share);
+      if (d) addDamage(part, d, `${bi}:out:${weapon}`, share);
       const s = fired.get(weapon);
-      if (s) part.shots.add(s, share);
+      if (s) addShots(part, s, `${bi}:out:${weapon}`, share);
     }
   }
 
   // Their fire: recorded per firing fleet and weapon.
-  for (const r of b.dmgIn) theirFire.at(r.fleet + theirsAt, "", r.weapon).damage.add(r);
-  for (const s of b.shotsIn)
-    if (s.fleet >= 0) theirFire.at(s.fleet + theirsAt, "", s.weapon).shots.add(s);
+  b.dmgIn.forEach((r, i) => {
+    addDamage(theirFire.at(r.fleet + theirsAt, "", r.weapon), r, `${bi}:in:${i}`);
+  });
+  b.shotsIn.forEach((s, i) => {
+    if (s.fleet >= 0) addShots(theirFire.at(s.fleet + theirsAt, "", s.weapon), s, `${bi}:in:${i}`);
+  });
 
   // Our fire on them: recorded per enemy fleet; per class, split by the hits each took.
-  for (const r of b.dmgOut) {
+  b.dmgOut.forEach((r, i) => {
     for (const [design, share] of shares(hitsByDesign(b.shotsOut, r.weapon, r.fleet), ""))
-      onThem.at(r.fleet + theirsAt, design, r.weapon).damage.add(r, share);
-  }
-  for (const s of b.shotsOut)
-    if (s.fleet >= 0) onThem.at(s.fleet + theirsAt, s.design, s.weapon).shots.add(s);
+      addDamage(onThem.at(r.fleet + theirsAt, design, r.weapon), r, `${bi}:out:${i}`, share);
+  });
+  b.shotsOut.forEach((s, i) => {
+    if (s.fleet >= 0)
+      addShots(onThem.at(s.fleet + theirsAt, s.design, s.weapon), s, `${bi}:out:${i}`);
+  });
 
   // Their fire on us: per design by hits, then per fleet by how many of the design it flies.
   const flying = new Map<string, Map<Carrier, number>>();
@@ -171,16 +232,16 @@ function battleParts(b: CombatSource, lookup: LoadoutLookup, oursAt: number, the
   });
   const fleetsFlying = (design: string): [Carrier, number][] =>
     shares(flying.get(design) ?? new Map(), { fleet: -1, design });
-  for (const r of b.dmgIn) {
+  b.dmgIn.forEach((r, i) => {
     for (const [design, byHits] of shares(hitsByDesign(b.shotsIn, r.weapon, r.fleet), ""))
       for (const [c, byShips] of fleetsFlying(design))
-        onUs.at(c.fleet, c.design, r.weapon).damage.add(r, byHits * byShips);
-  }
-  for (const s of b.shotsIn) {
-    if (s.fleet < 0) continue;
+        addDamage(onUs.at(c.fleet, c.design, r.weapon), r, `${bi}:in:${i}`, byHits * byShips);
+  });
+  b.shotsIn.forEach((s, i) => {
+    if (s.fleet < 0) return;
     for (const [c, byShips] of fleetsFlying(s.design))
-      onUs.at(c.fleet, c.design, s.weapon).shots.add(s, byShips);
-  }
+      addShots(onUs.at(c.fleet, c.design, s.weapon), s, `${bi}:in:${i}`, byShips);
+  });
 
   return [ourFire.list, theirFire.list, onThem.list, onUs.list] as const;
 }
@@ -193,8 +254,8 @@ export function combatParts(battles: CombatSource[], lookup: LoadoutLookup): Par
   const out: Parts = { ourFire: [], theirFire: [], onThem: [], onUs: [] };
   let oursAt = 0;
   let theirsAt = 0;
-  for (const b of battles) {
-    const [ourFire, theirFire, onThem, onUs] = battleParts(b, lookup, oursAt, theirsAt);
+  for (const [bi, b] of battles.entries()) {
+    const [ourFire, theirFire, onThem, onUs] = battleParts(b, lookup, oursAt, theirsAt, bi);
     out.ourFire.push(...ourFire);
     out.theirFire.push(...theirFire);
     out.onThem.push(...onThem);

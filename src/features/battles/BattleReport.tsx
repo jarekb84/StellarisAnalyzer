@@ -6,6 +6,7 @@ import { useStoredState } from "@/app/prefs";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import type { CellOpts, Colour, Show } from "./cells";
 import { useLoadoutLookup, usePowerBefore } from "./data";
+import { EstimateToggle, useEstimates } from "./estimates";
 import { DamageSection, DefenseSection } from "./FireSections";
 import { ForcesSection } from "./ForcesSection";
 import { num, reasonLabel } from "./format";
@@ -22,8 +23,14 @@ export function useParts(battles: BattleRecord[]): Parts {
 
 const sectionId = (id: string) => `battle-section-${id}`;
 
-/** Buttons that jump to each section; sticky, so they stay in reach. */
-export function SectionNav({ sections }: { sections: [string, string][] }) {
+/** Buttons that jump to each section, and report-wide switches; sticky, so they stay in reach. */
+export function SectionNav({
+  sections,
+  children,
+}: {
+  sections: [string, string][];
+  children?: ReactNode;
+}) {
   return (
     <nav className="secnav" aria-label="Sections">
       {sections.map(([id, label]) => (
@@ -39,6 +46,7 @@ export function SectionNav({ sections }: { sections: [string, string][] }) {
           {label}
         </button>
       ))}
+      {children}
     </nav>
   );
 }
@@ -69,10 +77,12 @@ export function CombatSections({
   view,
   parts,
   single,
+  estimates,
 }: {
   view: CombatView;
   parts: Parts;
   single: boolean;
+  estimates: boolean;
 }) {
   const [show, setShow] = useStoredState<Show>("battleShow", "raw");
   const [colour, setColour] = useStoredState<Colour>("battleColour", "eff");
@@ -81,7 +91,7 @@ export function CombatSections({
     setShow(o.show);
     setColour(o.colour);
   };
-  const props = { view, parts, opts, setOpts, single };
+  const props = { view, parts, opts, setOpts, single, estimates };
   return (
     <>
       <Section id="damage" title="Damage" sub="Who dealt it, and how well it suited what it hit">
@@ -155,6 +165,7 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
   const battles = useMemo(() => [battle], [battle]);
   const parts = useParts(battles);
   const view: CombatView = battle;
+  const [estimates, setEstimates] = useEstimates();
 
   return (
     <section className="battle">
@@ -177,14 +188,22 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
           ["damage", "Damage"],
           ["defenses", "Defenses"],
         ]}
-      />
+      >
+        <EstimateToggle on={estimates} set={setEstimates} />
+      </SectionNav>
 
       <Section
         id="summary"
         title="Summary"
         sub="Each side, then its fleets, then their ships: ▸ opens a row"
       >
-        <ForcesSection view={view} parts={parts} before={before} afterDate={battle.sourceDate} />
+        <ForcesSection
+          view={view}
+          parts={parts}
+          before={before}
+          afterDate={battle.sourceDate}
+          estimates={estimates}
+        />
         {!before && (
           <p className="note">
             <b>Power before</b> comes from the newest imported save dated before {battle.startDate}.
@@ -196,11 +215,11 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
         )}
       </Section>
 
-      <CombatSections view={view} parts={parts} single />
+      <CombatSections view={view} parts={parts} single estimates={estimates} />
       <footer className="note">
         Efficiency = damage dealt ÷ the weapon's base damage on that layer (over 100% = strong
         against that layer). Hit / Dodged / Missed are per shot. The game records damage per weapon
-        and enemy fleet; rows marked ≈ are split from that.
+        and enemy fleet; numbers in italics are estimates split from that.
       </footer>
     </section>
   );

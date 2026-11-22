@@ -140,6 +140,13 @@ test("load game data, import saves, read planets, a battle and a species", async
   // Summary: open every side, fleet and ship.
   await page.locator(".forces .expand-all").click();
   await expect(page.locator(".forces tr.sub").first()).toBeVisible();
+  // Estimates start off: only recorded numbers. Then turn them on for the rest.
+  const estimates = page.locator(".est-toggle input");
+  await expect(estimates).not.toBeChecked();
+  await page
+    .locator("#battle-section-summary")
+    .screenshot({ path: join(SHOTS, "7c-summary-recorded.png") });
+  await estimates.check();
   // Damage by fleet, opened down to weapons, as share of each column.
   const damage = page.locator("#battle-section-damage");
   await damage.getByRole("radio", { name: "Fleet" }).click();

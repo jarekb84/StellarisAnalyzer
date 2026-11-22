@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { damageByWeapon, layerShares, lostIn, mergeBattles } from "./analysis";
 import { CombatSections, Score, Section, SectionNav, useParts } from "./BattleReport";
+import { EstimateToggle, useEstimates } from "./estimates";
 import { num, pct } from "./format";
 import type { BattleGroup } from "./grouping";
 import { WeaponIcon } from "./icons";
@@ -8,7 +9,7 @@ import type { BattleRecord } from "./types";
 
 function MiniStrip({ battle }: { battle: BattleRecord }) {
   const { shares, total } = layerShares(battle.dmgOut);
-  if (!total.total) return <span className="muted">—</span>;
+  if (!total.total) return null;
   return (
     <div
       className="ministrip"
@@ -24,7 +25,7 @@ function MiniStrip({ battle }: { battle: BattleRecord }) {
 function TopWeapon({ battle }: { battle: BattleRecord }) {
   const [key, d] =
     [...damageByWeapon(battle.dmgIn)].sort((a, b) => b[1].total - a[1].total)[0] ?? [];
-  if (!key || !d) return <span className="muted">—</span>;
+  if (!key || !d) return null;
   const total = layerShares(battle.dmgIn).total.total || 1;
   return (
     <>
@@ -44,6 +45,7 @@ export function GroupReport({
 }) {
   const view = useMemo(() => mergeBattles(group.battles), [group.battles]);
   const parts = useParts(group.battles);
+  const [estimates, setEstimates] = useEstimates();
   const first = group.battles[group.battles.length - 1];
   const last = group.battles[0];
 
@@ -68,7 +70,9 @@ export function GroupReport({
           ["damage", "Damage"],
           ["defenses", "Defenses"],
         ]}
-      />
+      >
+        <EstimateToggle on={estimates} set={setEstimates} />
+      </SectionNav>
       <Section
         id="battles"
         title="Battles"
@@ -115,7 +119,7 @@ export function GroupReport({
         </div>
       </Section>
 
-      <CombatSections view={view} parts={parts} single={false} />
+      <CombatSections view={view} parts={parts} single={false} estimates={estimates} />
     </section>
   );
 }

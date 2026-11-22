@@ -3,7 +3,7 @@
  * Damage and Defenses sections), and the force summary (side → fleet → design).
  */
 import { Damage, Shots } from "./analysis";
-import type { Part, Parts } from "./parts";
+import { type Part, type Parts, Sources } from "./parts";
 import type { DesignInfo, FleetRecord } from "./types";
 
 export type Level = "fleet" | "design" | "weapon";
@@ -17,6 +17,9 @@ export interface BreakdownNode {
   id: string;
   damage: Damage;
   shots: Shots;
+  /** Whether its damage, and its shots, hold whole recorded rows (else they're split off one). */
+  dmgExact: boolean;
+  shotsExact: boolean;
   /** Fleet indices and design ids the group covers. */
   fleets: Set<number>;
   designs: Set<string>;
@@ -66,14 +69,18 @@ function byWeight(a: BreakdownNode, b: BreakdownNode) {
   );
 }
 
-function sumParts(parts: Part[]): { damage: Damage; shots: Shots } {
+function sumParts(parts: Part[]) {
   const damage = new Damage();
   const shots = new Shots();
+  const dmgFrom = new Sources();
+  const shotsFrom = new Sources();
   for (const p of parts) {
     damage.add(p.damage);
     shots.add(p.shots);
+    dmgFrom.merge(p.dmgFrom);
+    shotsFrom.merge(p.shotsFrom);
   }
-  return { damage, shots };
+  return { damage, shots, dmgExact: dmgFrom.exact, shotsExact: shotsFrom.exact };
 }
 
 /** Group slices by the first level, each group by the next, and so on. */
@@ -94,14 +101,12 @@ export function breakdown(
   }
   const nodes = [...groups].map(([k, list]): BreakdownNode => {
     const key = `${prefix}/${level}:${k}`;
-    const { damage, shots } = sumParts(list);
     const first = list[0] as Part;
     return {
       key,
       level,
       id: idOf(level, first),
-      damage,
-      shots,
+      ...sumParts(list),
       fleets: new Set(list.map((p) => p.fleet)),
       designs: new Set(list.map((p) => p.design).filter(Boolean)),
       children: breakdown(list, rest, keyOf, key),
@@ -127,6 +132,10 @@ export interface ForceNode {
   taken: Damage;
   /** Shots aimed at it, recorded per design. */
   shotsAt: Shots;
+  /** The recorded rows each value draws on: exact when it holds all of each. */
+  dealtFrom: Sources;
+  takenFrom: Sources;
+  shotsFrom: Sources;
   fleets: Set<number>;
   designs: Set<string>;
   children: ForceNode[];
@@ -141,6 +150,9 @@ function forceNode(key: string, level: ForceNode["level"], side: Side, id: strin
     dealt: new Damage(),
     taken: new Damage(),
     shotsAt: new Shots(),
+    dealtFrom: new Sources(),
+    takenFrom: new Sources(),
+    shotsFrom: new Sources(),
     fleets: new Set(),
     designs: new Set(),
     children: [],
@@ -184,18 +196,25 @@ function sideSummary(view: ViewNames, side: Side, fire: Part[], hits: Part[]): F
   });
   // Their fire is never split by class (that would need their loadouts), so it stays on the
   // fleet; anything else unmatched gets its own child, so children add up to the fleet.
+  const dealt = (n: ForceNode, p: Part) => {
+    n.dealt.add(p.damage);
+    n.dealtFrom.merge(p.dmgFrom);
+  };
+  const took = (n: ForceNode, p: Part) => {
+    n.taken.add(p.damage);
+    n.takenFrom.merge(p.dmgFrom);
+    n.shotsAt.add(p.shots);
+    n.shotsFrom.merge(p.shotsFrom);
+  };
   for (const p of fire) {
     const f = fleetAt(p.fleet);
-    f.dealt.add(p.damage);
-    if (side === "ours") designAt(f, p).dealt.add(p.damage);
+    dealt(f, p);
+    if (side === "ours") dealt(designAt(f, p), p);
   }
   for (const p of hits) {
     const f = fleetAt(p.fleet);
-    f.taken.add(p.damage);
-    f.shotsAt.add(p.shots);
-    const d = designAt(f, p);
-    d.taken.add(p.damage);
-    d.shotsAt.add(p.shots);
+    took(f, p);
+    took(designAt(f, p), p);
   }
   const weight = (n: ForceNode) => n.dealt.total + n.taken.total;
   for (const f of byFleet.values()) {
@@ -206,6 +225,9 @@ function sideSummary(view: ViewNames, side: Side, fire: Part[], hits: Part[]): F
     top.dealt.add(f.dealt);
     top.taken.add(f.taken);
     top.shotsAt.add(f.shotsAt);
+    top.dealtFrom.merge(f.dealtFrom);
+    top.takenFrom.merge(f.takenFrom);
+    top.shotsFrom.merge(f.shotsFrom);
     for (const i of f.fleets) top.fleets.add(i);
   }
   top.children = [...byFleet.values()].sort(

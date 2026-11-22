@@ -41,6 +41,8 @@ export interface SectionProps {
   setOpts: (o: CellOpts) => void;
   /** One battle: ship counts make sense (merged battles count a fleet once per battle). */
   single: boolean;
+  /** Show values split off a recorded total. */
+  estimates: boolean;
 }
 
 /** Ships in a group: our fleets and designs from the fleets after the battle; their fleets. */
@@ -69,6 +71,7 @@ function FireTable({
   opts,
   share,
   titles,
+  estimates,
 }: Omit<TreeTableProps, "label"> & { view: CombatView; side: Side }) {
   return (
     <TreeTable
@@ -79,13 +82,14 @@ function FireTable({
       opts={opts}
       share={share}
       titles={titles}
+      estimates={estimates}
       // Weapons are whoever fired them; fleets and designs belong to the side in view.
       label={(n) => <RowLabel level={n.level} id={n.id} side={side} src={view} />}
     />
   );
 }
 
-export function DamageSection({ view, parts, opts, setOpts, single }: SectionProps) {
+export function DamageSection({ view, parts, opts, setOpts, single, estimates }: SectionProps) {
   const [side, setSide] = useStoredState<Side>("battleDamageSide", "ours");
   const [group, setGroup] = useStoredState<Group>("battleDamageGroup", "weapon");
   const levels = side === "ours" ? LEVELS[group] : (THEIR_FIRE_LEVELS[group] ?? ["weapon"]);
@@ -124,10 +128,20 @@ export function DamageSection({ view, parts, opts, setOpts, single }: SectionPro
       />
       <Insights items={side === "ours" ? offenseInsights(view) : defenseInsights(view)} />
       {side === "ours" && (
-        <p className="note est">
-          ≈ The game records our damage per weapon, not per ship. Ship and fleet rows split each
-          weapon's damage and shots across the surviving ships carrying it, by how many they carry,
-          so a fleet aura, admiral or experience doesn't show in them.
+        <p className="note">
+          The game records our damage per weapon, not per ship or fleet.{" "}
+          {estimates ? (
+            <>
+              Ship and fleet numbers in italics are estimates: each weapon's damage and shots split
+              across the surviving ships carrying it, by how many they carry, so a fleet aura,
+              admiral or experience doesn't show in them.
+            </>
+          ) : (
+            <>
+              Ship and fleet rows show a number only where it's certain (a weapon only they carry);
+              turn on estimates above to split the rest.
+            </>
+          )}
           {unmatchedShare >= 0.2 && (
             <>
               {" "}
@@ -146,6 +160,7 @@ export function DamageSection({ view, parts, opts, setOpts, single }: SectionPro
         totalLabel={side === "ours" ? "All our weapons" : "All their weapons"}
         ships={single ? shipCounter(view, side) : undefined}
         opts={opts}
+        estimates={estimates}
         share="damage"
         titles={{
           share: `Share of ${who} damage`,
@@ -159,7 +174,7 @@ export function DamageSection({ view, parts, opts, setOpts, single }: SectionPro
   );
 }
 
-export function DefenseSection({ view, parts, opts, setOpts, single }: SectionProps) {
+export function DefenseSection({ view, parts, opts, setOpts, single, estimates }: SectionProps) {
   const [side, setSide] = useStoredState<Side>("battleDefenseSide", "ours");
   const [group, setGroup] = useStoredState<Group>("battleDefenseGroup", "fleet");
   const hits = side === "ours" ? parts.onUs : parts.onThem;
@@ -182,19 +197,20 @@ export function DefenseSection({ view, parts, opts, setOpts, single }: SectionPr
         <Segmented label="Group by" value={group} options={GROUPS} onChange={setGroup} />
         <CellOptions opts={opts} set={setOpts} />
       </div>
-      <p className="note est">
+      <p className="note">
         {side === "ours" ? (
           <>
-            ≈ Shots, hits and dodges per design are recorded. Damage taken per design is split from
+            Shots, hits and dodges per design are recorded. Damage taken per design is split from
             each enemy weapon's damage by the hits each design took, and across our fleets by how
-            many of the design each flies.
+            many of the design each flies
           </>
         ) : (
           <>
-            Damage per enemy fleet is recorded. ≈ Per class it's split by the hits each class took;
-            shots per class are recorded.
+            Damage per enemy fleet and shots per class are recorded. Damage per class is split by
+            the hits each class took
           </>
-        )}{" "}
+        )}
+        {estimates ? ": those show in italics." : ": turn on estimates above to see those."}{" "}
         {lost > 0 && (
           <>
             {side === "ours" ? "We" : "They"} lost{" "}
@@ -218,6 +234,7 @@ export function DefenseSection({ view, parts, opts, setOpts, single }: SectionPr
         totalLabel={side === "ours" ? "All fire on our ships" : "All fire on their ships"}
         ships={single ? shipCounter(view, side) : undefined}
         opts={opts}
+        estimates={estimates}
         share="shots"
         titles={{
           share: `Share of ${by} shots aimed at it`,

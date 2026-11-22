@@ -41,6 +41,11 @@ and after that the stats are gone from every later save.
   (ships lost in the battle, allies' ships, designs no imported save showed) stays "not matched".
   This can't show fleet auras, admirals or experience: two fleets with the same ships get the same
   share. See `src/features/battles/parts.ts`.
+- What's recorded and what's split. Each slice of fire remembers which recorded rows it draws on
+  and what share of each. A row of the report that holds all of each such row is as good as
+  recorded (a weapon only one design in one fleet carries, a design only one fleet flies) and
+  always shows. Anything less is a split, shown only with the report's estimates switch on, in
+  italics.
 - Damage taken per design. Split from each weapon × enemy fleet's damage by the hits each target
   design took, then across our fleets by how many of the design each flies. Their fire is never
   split by class, which would amount to showing their loadouts.

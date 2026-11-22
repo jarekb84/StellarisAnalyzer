@@ -114,10 +114,13 @@ back in. Clearing this site's data in the browser deletes the history.
 - **Colony capacity**, which the growth curve follows. Fill uses housing used ÷ housing, the
   closest number the save keeps, and max colony size is estimated from it.
 - **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_
-  fleet only. Ship and fleet rows split each weapon's damage across your surviving ships that
-  carry it, by how many they carry (marked ≈), so a fleet aura or admiral bonus doesn't show in them.
-- **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't; it's
-  split by the hits each design took (≈).
+  fleet only. A battle report shows only recorded numbers until you tick **Estimate per-fleet and
+  per-ship numbers** (top of the report; it's remembered). A number that's certain still shows
+  without it, such as a weapon only one design in one fleet carries. With it on, each weapon's
+  damage is split across your surviving ships that carry it, by how many they carry, and shows in
+  italics. A fleet aura or admiral bonus doesn't show in those splits.
+- **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't; with
+  estimates on it's split by the hits each design took.
 - **Fleet power at the moment the battle started.** The app uses the newest earlier save instead.
 
 [docs/FINDINGS.md](docs/FINDINGS.md) has the details of what's in the save and how it's read.
