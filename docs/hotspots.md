@@ -1,0 +1,30 @@
+# Hotspots
+
+Places that are fine today but are where change concentrates, each with the sign that would make a
+refactor worth its cost. An abstraction pays when the same change keeps landing in several places
+for the same reason; until then a little repetition is cheaper than a wrong abstraction. Review
+this list when [maintenance.md](maintenance.md) says it's due, or when a change lands on one of
+these files.
+
+Measure before deciding: `node tools/hotspots.mjs` ranks files by recent commits × size.
+
+## Watchlist
+
+| Where                                                                                 | Today                                                                                                  | Act when                                                     | Then                                                                                                |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `features/planets/columns.tsx` (5 of the last 60 commits, 358 lines)                  | One definition per column, by design: a new column is a new entry. Output columns have their own file. | It passes 400 lines.                                         | One file per tab's columns (population, land), like `outputColumns.tsx`.                            |
+| `features/planets/PlanetDetail.tsx` (378 lines)                                       | The planet page: plan, cues, tiles, tables. Grows a panel per feedback round.                          | The next panel, or 400 lines.                                | One component per panel beside it, the page only laying them out.                                   |
+| `features/planets/extract.ts` (4 commits, 359 lines)                                  | Everything a planet record reads from a save.                                                          | The next new section of planet data.                         | One reader per part of the colony (jobs, districts, buildings), `extract.ts` assembling the record. |
+| `app/Setup.tsx` (5 commits, 271 lines), `app/Sidebar.tsx` (5 commits, 303 lines)      | The shell's pages. Each tool so far needed a line or two here.                                         | A tool needs its own Setup card or sidebar control.          | A `setup` slot in the `Feature` contract (`app/feature.ts`), rendered by Setup.                     |
+| `db/store.ts`, `db/schema.ts` (7 commits each, small)                                 | The import transaction and the schema versions: one line per tool, by design.                          | Never on its own; it's the seam.                             | Nothing.                                                                                            |
+| `features/battles/FireSections.tsx`, `breakdown.ts`, `parts.ts` (new, ~200–250 lines) | The battle report's sections and the slices behind them.                                               | A fourth section, or a second kind of split.                 | One file per section; split rules in `parts.ts` as one function per kind of row.                    |
+| `e2e/app.e2e.ts` (6 commits, 168 lines)                                               | One smoke test that walks every tool.                                                                  | It passes 250 lines, or a tool's steps start failing others. | One test file per tool, sharing the import step.                                                    |
+
+## History
+
+- **2026-11-22, the first review.**
+  - `app/theme.css` (642 lines, the top hotspot) split by owner: the shell's layout and sidebar
+    into `app/shell.css`, the battle report's rules into `battles.css`. `planets.css` (537 lines)
+    gave the planet page's rules to `planet-detail.css` and the panels to `panels.css`. The size
+    check now counts CSS.
+  - knip (`npm run dead`) found 41 exports used only in their own file, and nothing dead.

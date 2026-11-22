@@ -22,6 +22,10 @@ folder, not a rewrite.
 - [docs/ROADMAP.md](docs/ROADMAP.md): every request, done or deferred. Update it in the same commit
   that changes a request's status, and add a row for any new request that isn't covered yet.
 - [README.md](README.md): what the user sees, and the deploy steps.
+- [docs/maintenance.md](docs/maintenance.md): the recurring checks, when each last ran, and what's
+  waiting. [docs/hotspots.md](docs/hotspots.md): where change concentrates, and the sign that would
+  make each spot worth refactoring. [docs/security.md](docs/security.md): what keeps saves private,
+  the dependency policy and the review checklist.
 
 ## Rules that never bend
 
@@ -103,10 +107,12 @@ with asides, corrections and repeated words. That's expected. How to work throug
 3. **Prefer the general solution** when a request is an instance of a pattern (a new view is a new
    tool folder; a new planet column is a column definition).
 4. **Answer the questions** in the final reply, even the ones the code doesn't change.
-5. **Keep velocity.** Every commit leaves `npm run check` passing. If something is deferred, say so
+5. **Do the maintenance that's due** ([docs/maintenance.md](docs/maintenance.md)): any check last
+   done over a week ago is part of the session, in its own commits (see Maintenance below).
+6. **Keep velocity.** Every commit leaves `npm run check` passing. If something is deferred, say so
    and put it in docs/ROADMAP.md.
-6. **Look at what you built.** `npm run smoke` saves screenshots in `e2e/.results/`; open them.
-7. **Summarize, then offer to push.** Pushing to `main` deploys (see README). Say what changed by
+7. **Look at what you built.** `npm run smoke` saves screenshots in `e2e/.results/`; open them.
+8. **Summarize, then offer to push.** Pushing to `main` deploys (see README). Say what changed by
    request, answer every question, list what was deferred, then ask before pushing.
 
 ### Reading the repo within a session
@@ -124,18 +130,40 @@ with asides, corrections and repeated words. That's expected. How to work throug
   enforces it in `npm run check`. Split by responsibility when a file grows.
 - One responsibility per file. A new feature is a new file or folder, wired in through the
   registry, rather than a bigger existing file.
-- When a refactor replaces something, delete what it replaced in the same change.
+- When a refactor replaces something, delete what it replaced in the same change. `npm run dead`
+  (knip, part of `npm run check`) fails on unused files, exports and packages; drop `export` from a
+  name only its own file uses.
+- [docs/hotspots.md](docs/hotspots.md) lists where change concentrates. When a change lands on one
+  of those files, check whether its sign has appeared.
+
+## Maintenance
+
+Four checks recur. Do each when its row in [docs/maintenance.md](docs/maintenance.md) is over a week
+old (so several sessions in a day don't repeat them), then update the row and add a History line:
+
+1. **Dependencies:** `node tools/audit.mjs`. Apply the 30-day rule in
+   [docs/security.md](docs/security.md): take a release once it's 30 days old, sooner only for a
+   critical or high vulnerability that reaches the app. Anything held back goes under Waiting with
+   a revisit date. A new major version gets its own commit, with the changelog read first.
+2. **Code security review:** the checklist in [docs/security.md](docs/security.md), over what
+   changed since the last review. Fix what it finds in its own commit.
+3. **Hotspots:** `node tools/hotspots.mjs` and [docs/hotspots.md](docs/hotspots.md). Has a watched
+   spot's sign appeared? Has a file grown, or been touched in most recent commits? Is there a new
+   spot? Refactor where the sign has appeared (groundwork commits, no behavior change), and update
+   the watchlist.
+4. **Dead code:** `npm run dead` runs in every check; the row records anything kept on purpose.
 
 ## Dependencies
 
-| Dependency                      | Why                                               |
-| ------------------------------- | ------------------------------------------------- |
-| React, react-dom                | UI                                                |
-| Dexie, dexie-react-hooks        | IndexedDB with versioned schemas and live queries |
-| fflate                          | Unzipping `.sav` files in the browser             |
-| Vite, TypeScript, Vitest, Biome | Build, types, tests, lint and format              |
-| fake-indexeddb (dev)            | Store tests in Node                               |
-| @playwright/test (dev)          | Smoke test in the installed Edge                  |
+| Dependency                      | Why                                                 |
+| ------------------------------- | --------------------------------------------------- |
+| React, react-dom                | UI                                                  |
+| Dexie, dexie-react-hooks        | IndexedDB with versioned schemas and live queries   |
+| fflate                          | Unzipping `.sav` files in the browser               |
+| Vite, TypeScript, Vitest, Biome | Build, types, tests, lint and format                |
+| fake-indexeddb (dev)            | Store tests in Node                                 |
+| knip (dev)                      | Unused files, exports and packages (`npm run dead`) |
+| @playwright/test (dev)          | Smoke test in the installed Edge                    |
 
 Adding a dependency needs a row here with a one-line reason.
 
@@ -156,13 +184,16 @@ something; only `src/parse/` would change.
 
 ## Commands
 
-| Task                                 | Command                                          |
-| ------------------------------------ | ------------------------------------------------ |
-| Dev server                           | `npm run dev` (http://localhost:5173)            |
-| Everything before a commit           | `npm run check` (file sizes, tsc, Biome, Vitest) |
-| End to end in Edge, with screenshots | `npm run smoke`                                  |
-| Format and fix lint                  | `npm run lint:fix`                               |
-| Production build                     | `npm run build`                                  |
+| Task                                 | Command                                                |
+| ------------------------------------ | ------------------------------------------------------ |
+| Dev server                           | `npm run dev` (http://localhost:5173)                  |
+| Everything before a commit           | `npm run check` (file sizes, tsc, Biome, knip, Vitest) |
+| End to end in Edge, with screenshots | `npm run smoke`                                        |
+| Format and fix lint                  | `npm run lint:fix`                                     |
+| Production build                     | `npm run build`                                        |
+| Unused code                          | `npm run dead`                                         |
+| Dependency security and updates      | `node tools/audit.mjs`                                 |
+| Where change concentrates            | `node tools/hotspots.mjs`                              |
 
 Real-data tests read the install (`STELLARIS_GAME_DIR`) and saves (`STELLARIS_SAVE_DIR`), and skip
 themselves when they're missing, as on CI.
