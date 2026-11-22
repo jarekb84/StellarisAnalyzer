@@ -56,6 +56,9 @@
 .modes.tabs {
   flex: 0 1 480px;
 }
+.modes.output-views button {
+  padding: 3px 10px;
+}
 .quiet-label {
   display: inline-flex;
   align-items: center;

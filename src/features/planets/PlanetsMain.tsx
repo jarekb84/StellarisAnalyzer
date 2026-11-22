@@ -219,7 +219,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
           ))}
         </div>
         {tab === "output" && (
-          <div className="modes" role="radiogroup" aria-label="Output view">
+          <div className="modes output-views" role="radiogroup" aria-label="Output view">
             {OUTPUT_VIEWS.map(([v, label, title]) => (
               <button
                 key={v}
