@@ -198,6 +198,12 @@ something; only `src/parse/` would change.
 Real-data tests read the install (`STELLARIS_GAME_DIR`) and saves (`STELLARIS_SAVE_DIR`), and skip
 themselves when they're missing, as on CI.
 
+## Versions
+
+The version in `package.json` shows beside the title (`src/app/version.ts`), so the player can tell
+which build the hosted site runs. Bump it in the last commit before a push: MINOR for a round of
+feedback (new or changed behavior), PATCH for fixes only. Tag that commit `vX.Y.Z`.
+
 ## Files and line endings
 
 Text files are LF (`.gitattributes`). Scripts that write files on Windows must write LF.

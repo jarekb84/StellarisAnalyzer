@@ -136,6 +136,7 @@ test("load game data, import saves, read planets, a battle and a species", async
   await expect(page.locator(".weapons tbody tr").first()).toBeVisible();
   await expect(page.locator(".wicon").first()).toHaveAttribute("src", /^data:image\/png/);
   await page.screenshot({ path: join(SHOTS, "7-battle.png"), fullPage: false });
+  await expect(page.locator(".brand .version")).toHaveText(/^\d+\.\d+\.\d+$/);
 
   // Summary: open every side, fleet and ship.
   await page.locator(".forces .expand-all").click();

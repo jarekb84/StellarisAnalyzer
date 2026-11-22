@@ -7,6 +7,7 @@ import type { SavesFolder } from "@/fs/useSavesFolder";
 import { type ImportOutcome, importBlob, importSaveFile, isImported } from "@/import/importer";
 import type { Feature } from "./feature";
 import type { Route } from "./route";
+import { APP_VERSION } from "./version";
 
 type Status = { tone: "busy" | "ok" | "err"; text: string } | null;
 
@@ -224,7 +225,12 @@ export function Sidebar(props: {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <h1>Stellaris Analyzer</h1>
+        <h1>
+          Stellaris Analyzer{" "}
+          <span className="version" title={`Version ${APP_VERSION}`}>
+            {APP_VERSION}
+          </span>
+        </h1>
         <span className="row">
           <button
             type="button"
