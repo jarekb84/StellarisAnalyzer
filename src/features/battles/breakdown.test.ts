@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import { breakdown, forceSummary, groupKeys } from "./breakdown";
+import { combatParts, type LoadoutLookup } from "./parts";
+import { effLevel } from "./signals";
+import type { BattleRecord, DamageRow, FleetRecord, Layered } from "./types";
+
+const layered = (over: Partial<Layered>): Layered => ({
+  hitpoints: 0,
+  armor: 0,
+  shields: 0,
+  ...over,
+});
+const dmg = (weapon: string, fleet: number, dealt: Partial<Layered>, base = dealt): DamageRow => ({
+  weapon,
+  fleet,
+  dealt: layered(dealt),
+  base: layered(base),
+});
+const shot = (weapon: string, design: string, fleet: number, hits: number, evades = 0) => ({
+  weapon,
+  design,
+  fleet,
+  hits,
+  misses: 0,
+  evades,
+});
+const fleet = (id: string, designsAfter: FleetRecord["designsAfter"]): FleetRecord => ({
+  id,
+  name: `Fleet ${id}`,
+  countryId: "0",
+  countryName: "Us",
+  sizes: [{ name: "Cruiser", count: designsAfter.reduce((n, d) => n + d.count, 0), lost: 0 }],
+  leader: null,
+  traits: [],
+  powerAfter: 100,
+  alive: true,
+  designsAfter,
+});
+
+// Fleet A flies two "10"s; fleet B one "10" and one "11". A "10" carries 2 lasers, an "11"
+// one laser and one torpedo. Nobody carries the mystery weapon (lost ships, allies).
+const loadouts: Record<string, Record<string, number>> = {
+  "10": { LASER: 2, ARMOR: 3 },
+  "11": { LASER: 1, TORP: 1 },
+};
+const lookup: LoadoutLookup = (design) => loadouts[design] ?? null;
+
+const battle = {
+  ours: [
+    fleet("A", [{ design: "10", count: 2, stage: 0 }]),
+    fleet("B", [
+      { design: "11", count: 1, stage: 0 },
+      { design: "10", count: 1, stage: 0 },
+    ]),
+  ],
+  theirs: [{ ...fleet("X", []), countryName: "Them" }],
+  dmgOut: [
+    dmg("LASER", 0, { hitpoints: 700 }),
+    dmg("TORP", 0, { armor: 300 }, { armor: 200 }),
+    dmg("MYSTERY", 0, { shields: 50 }),
+  ],
+  shotsOut: [
+    shot("LASER", "90", 0, 6),
+    shot("LASER", "91", 0, 1),
+    // A healing gun's shot at one of our own ships isn't fire at them.
+    shot("HEAL", "10", -1, 3),
+  ],
+  dmgIn: [dmg("CANNON", 0, { shields: 120 })],
+  shotsIn: [shot("CANNON", "10", 0, 3, 2), shot("CANNON", "11", 0, 1)],
+  designs: {
+    "10": { name: "Lancer", size: "Cruiser" },
+    "11": { name: "Torpedo", size: "Cruiser" },
+    "90": { name: "Brick", size: "Battleship" },
+    "91": { name: "Skiff", size: "Corvette" },
+  },
+} as unknown as BattleRecord;
+
+describe("combatParts", () => {
+  const parts = combatParts([battle], lookup);
+
+  it("splits each of our weapons across the ships carrying it, by how many they carry", () => {
+    const laser = parts.ourFire.filter((p) => p.weapon === "LASER");
+    // Lasers carried: A 2×2 = 4, B's "10" 2, B's "11" 1 → 7.
+    const at = (f: number, d: string) =>
+      laser.find((p) => p.fleet === f && p.design === d)?.damage.dealt.hitpoints;
+    expect(at(0, "10")).toBeCloseTo(400);
+    expect(at(1, "10")).toBeCloseTo(200);
+    expect(at(1, "11")).toBeCloseTo(100);
+    const torp = parts.ourFire.find((p) => p.weapon === "TORP");
+    expect(torp).toMatchObject({ fleet: 1, design: "11" });
+    expect(torp?.damage.efficiency("armor")).toBeCloseTo(1.5);
+    expect(parts.ourFire.find((p) => p.weapon === "MYSTERY")).toMatchObject({
+      fleet: -1,
+      design: "",
+    });
+  });
+
+  it("splits our damage on an enemy fleet across its classes by hits, and skips support shots", () => {
+    const laser = parts.onThem.filter((p) => p.weapon === "LASER");
+    expect(laser.find((p) => p.design === "90")?.damage.dealt.hitpoints).toBeCloseTo(600);
+    expect(laser.find((p) => p.design === "91")?.damage.dealt.hitpoints).toBeCloseTo(100);
+    expect(parts.onThem.some((p) => p.weapon === "HEAL")).toBe(false);
+    // The torpedo hit nothing on record: its damage stays on the fleet, class unknown.
+    expect(parts.onThem.find((p) => p.weapon === "TORP")?.design).toBe("");
+  });
+
+  it("splits their damage on us by hits per design, then by ships per fleet", () => {
+    const at = (f: number, d: string) =>
+      parts.onUs.find((p) => p.fleet === f && p.design === d)?.damage.dealt.shields;
+    // "10" took 3 of 4 hits (90), flown 2 in A and 1 in B; "11" took 30, only in B.
+    expect(at(0, "10")).toBeCloseTo(60);
+    expect(at(1, "10")).toBeCloseTo(30);
+    expect(at(1, "11")).toBeCloseTo(30);
+    const shotsAtA = parts.onUs.find((p) => p.fleet === 0)?.shots;
+    expect(shotsAtA?.evades).toBeCloseTo(2 * (2 / 3));
+  });
+
+  it("keeps their fire per firing fleet only", () => {
+    expect(parts.theirFire).toHaveLength(1);
+    expect(parts.theirFire[0]).toMatchObject({ fleet: 0, design: "", weapon: "CANNON" });
+    expect(parts.theirFire[0]?.shots.total).toBe(6);
+  });
+
+  it("offsets fleet indices when battles are merged", () => {
+    const merged = combatParts([battle, battle], lookup);
+    expect(Math.max(...merged.ourFire.map((p) => p.fleet))).toBe(3);
+    expect(Math.max(...merged.theirFire.map((p) => p.fleet))).toBe(1);
+  });
+});
+
+describe("breakdown", () => {
+  const parts = combatParts([battle], lookup);
+
+  it("groups by fleet, then ship, then weapon, biggest first and unmatched last", () => {
+    const tree = breakdown(parts.ourFire, ["fleet", "design", "weapon"], groupKeys(battle, "ours"));
+    expect(tree.map((n) => n.id)).toEqual(["1", "0", "-1"]);
+    const b = tree[0];
+    expect(b?.damage.total).toBeCloseTo(600);
+    expect(b?.children.map((n) => n.id)).toEqual(["11", "10"]);
+    expect(b?.children[0]?.children.map((n) => n.id)).toEqual(["TORP", "LASER"]);
+  });
+
+  it("groups a weapon by the ships carrying it", () => {
+    const tree = breakdown(parts.ourFire, ["weapon", "design"], groupKeys(battle, "ours"));
+    const laser = tree.find((n) => n.id === "LASER");
+    expect(laser?.children.map((n) => [n.id, Math.round(n.damage.total)])).toEqual([
+      ["10", 600],
+      ["11", 100],
+    ]);
+  });
+});
+
+describe("forceSummary", () => {
+  it("adds up what each side, fleet and design dealt and took", () => {
+    const [ours, theirs] = forceSummary(battle, combatParts([battle], lookup));
+    expect(ours?.dealt.total).toBeCloseTo(1050);
+    expect(ours?.taken.total).toBeCloseTo(120);
+    expect(ours?.shotsAt.total).toBe(6);
+    expect(ours?.children.map((n) => n.id)).toEqual(["1", "0", "-1"]);
+    const a = ours?.children.find((n) => n.id === "0");
+    expect(a?.children.map((n) => n.id)).toEqual(["10"]);
+    expect(theirs?.dealt.total).toBe(120);
+    expect(theirs?.taken.total).toBeCloseTo(1050);
+    expect(theirs?.children[0]?.children.map((n) => n.id)).toEqual(["90", "91", ""]);
+  });
+});
+
+describe("effLevel", () => {
+  it("colours only clear strengths and weaknesses", () => {
+    expect([0.25, 0.7, 1, 1.1, 1.3, 1.6].map(effLevel)).toEqual([
+      "bad",
+      "poor",
+      null,
+      null,
+      "good",
+      "great",
+    ]);
+    expect(effLevel(null)).toBeNull();
+  });
+});

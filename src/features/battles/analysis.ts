@@ -61,10 +61,11 @@ export class Damage {
   readonly dealt: Layered = { hitpoints: 0, armor: 0, shields: 0 };
   readonly base: Layered = { hitpoints: 0, armor: 0, shields: 0 };
 
-  add(row: { dealt: Layered; base: Layered }): this {
+  /** Add a row, or a `share` of it (a weapon's damage split across the ships carrying it). */
+  add(row: { dealt: Layered; base: Layered }, share = 1): this {
     for (const l of LAYERS) {
-      this.dealt[l] += row.dealt[l];
-      this.base[l] += row.base[l];
+      this.dealt[l] += row.dealt[l] * share;
+      this.base[l] += row.base[l] * share;
     }
     return this;
   }
@@ -88,10 +89,10 @@ export class Shots {
   misses = 0;
   evades = 0;
 
-  add(s: { hits: number; misses: number; evades: number }): this {
-    this.hits += s.hits;
-    this.misses += s.misses;
-    this.evades += s.evades;
+  add(s: { hits: number; misses: number; evades: number }, share = 1): this {
+    this.hits += s.hits * share;
+    this.misses += s.misses * share;
+    this.evades += s.evades * share;
     return this;
   }
 
