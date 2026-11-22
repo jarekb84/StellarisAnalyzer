@@ -1,0 +1,7 @@
+// Cloudflare Workers deploy: serves the Vite build in dist/ as static assets, no server code.
+// The app uses hash routes (#tool/path), so no single-page-app fallback is needed.
+{
+  "name": "stellarisanalyzer",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./dist" }
+}

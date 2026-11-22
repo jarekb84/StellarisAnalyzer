@@ -141,6 +141,20 @@ npm run build      # static site in dist/
 - **Storage is per origin.** The local dev server has its own IndexedDB, so history imported on
   `localhost` won't show up on the deployed site.
 
+## Deploying to Cloudflare
+
+The site runs as a Cloudflare Workers project that serves the build as static assets.
+`wrangler.jsonc` says so: no server code, the files in `dist/`, and no single-page-app fallback
+(routes are `#tool/path`). With the project connected to this repository, every push to `main`
+builds and deploys. Its build settings:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+The site's data lives in each visitor's browser, per origin, so moving to another host (or
+domain) starts with an empty history there: download a backup first (Setup → History) and merge it
+in on the new site.
+
 ## Deploying to GitHub Pages
 
 `.github/workflows/deploy.yml` checks, builds and publishes the site on every push to `main` (or

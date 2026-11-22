@@ -4,7 +4,7 @@ Guidance for AI coding agents (and humans) working on Stellaris Analyzer. Read t
 
 ## What it is
 
-A static web app (GitHub Pages) that reads Stellaris save files in the browser and keeps what it
+A static web app (Cloudflare, or GitHub Pages) that reads Stellaris save files in the browser and keeps what it
 learns in IndexedDB, so the history outlives the game's autosave rotation. It replaces things the
 player used to track by hand: a planet spreadsheet updated once a game year, and the per-weapon
 battle numbers the in-game Fleet Combat Stats window can't show.
