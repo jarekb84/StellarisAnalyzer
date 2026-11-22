@@ -282,6 +282,32 @@ span.caret {
 .tree-table th.dmg {
   min-width: 72px;
 }
+/* A row naming the list below it ("On their ships"), and how a child row relates to its parent. */
+.rel {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.verb {
+  color: var(--muted);
+  font-size: 11px;
+  margin-right: 6px;
+}
+.slot {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 6px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: var(--text);
+}
 .unplaced {
   font-style: italic;
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { breakdown, forceSummary, groupKeys } from "./breakdown";
+import { carriersOf, lookupFrom } from "./designs";
 import { combatParts, type LoadoutLookup } from "./parts";
 import { effLevel } from "./signals";
-import type { BattleRecord, DamageRow, FleetRecord, Layered } from "./types";
+import type { BattleRecord, DamageRow, DesignLoadout, FleetRecord, Layered } from "./types";
+import { ourWeaponTree, theirWeaponTree } from "./weaponTree";
 
 const layered = (over: Partial<Layered>): Layered => ({
   hitpoints: 0,
@@ -181,6 +183,78 @@ describe("recorded or split", () => {
     expect(ours?.children.find((n) => n.id === "0")?.dealtFrom.exact).toBe(false);
     expect(theirs?.children[0]?.dealtFrom.exact).toBe(true);
     expect(theirs?.children[0]?.takenFrom.exact).toBe(true);
+  });
+});
+
+const loadout = (
+  designId: string,
+  name: string,
+  components: Record<string, number>,
+  gameDate: string,
+): DesignLoadout => ({
+  id: `p|${designId}`,
+  playthroughId: "p",
+  designId,
+  name,
+  stages: [{ size: "Cruiser", components }],
+  gameDate,
+});
+
+// Stored loadouts: the Lancer's newest version has a new id (an upgrade); a Picket carries
+// lasers but wasn't in the battle; nothing stored carries the torpedo except the "11".
+const rows = [
+  loadout("20", "Lancer", { LASER: 2 }, "2400.01.01"),
+  loadout("11", "Torpedo", { LASER: 1, TORP: 1 }, "2400.01.01"),
+  loadout("30", "Picket", { LASER: 1 }, "2399.01.01"),
+];
+
+describe("our designs' loadouts", () => {
+  it("falls back to a design's name when its id was replaced by an upgrade", () => {
+    const look = lookupFrom(rows, battle.designs);
+    expect(look("10")).toEqual({ LASER: 2 });
+    expect(look("99")).toBeNull();
+  });
+
+  it("lists every design fitted with a weapon, and how many of each fought", () => {
+    expect(carriersOf("LASER", rows, battle)).toEqual([
+      { name: "Lancer", perShip: 2, ships: 3 },
+      { name: "Torpedo", perShip: 1, ships: 1 },
+      { name: "Picket", perShip: 1, ships: 0 },
+    ]);
+  });
+});
+
+describe("weapon trees", () => {
+  const parts = combatParts([battle], lookupFrom(rows, battle.designs));
+
+  it("opens our weapon onto the classes it hit and the designs fitted with it", () => {
+    const laser = ourWeaponTree(battle, parts, rows).find((n) => n.id === "LASER");
+    expect(laser?.children.map((n) => n.id)).toEqual(["on-them", "carried-by"]);
+    const [on, carried] = laser?.children ?? [];
+    expect(on?.children.map((n) => [n.id, n.side])).toEqual([
+      ["90", "theirs"],
+      ["91", "theirs"],
+    ]);
+    expect(carried?.children.map((n) => [n.carry?.name, Math.round(n.damage.total)])).toEqual([
+      ["Lancer", 600],
+      ["Torpedo", 100],
+      ["Picket", 0],
+    ]);
+  });
+
+  it("keeps fire no design accounts for apart", () => {
+    const mystery = ourWeaponTree(battle, parts, rows).find((n) => n.id === "MYSTERY");
+    expect(mystery?.children.map((n) => n.id)).toEqual(["on-them", "carried-by"]);
+    expect(mystery?.children[1]?.children.map((n) => n.id)).toEqual([""]);
+  });
+
+  it("opens their weapon onto the designs of ours it hit", () => {
+    const cannon = theirWeaponTree(battle, parts, "weapon")[0];
+    expect(cannon?.children.map((n) => [n.id, n.side])).toEqual([
+      ["10", "ours"],
+      ["11", "ours"],
+    ]);
+    expect(theirWeaponTree(battle, parts, "fleet")[0]?.children[0]?.id).toBe("CANNON");
   });
 });
 

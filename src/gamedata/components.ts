@@ -4,6 +4,8 @@ export interface ComponentInfo {
   kind: string; // instant, missile, point_defence, … ("" for non-weapons)
   damageType: string; // from the weapon_type_* tag: kinetic, energy, explosive, …
   icon: string | null;
+  /** The slot it fits: small, medium, large, extra_large, titanic, torpedo, point_defence, … */
+  size?: string;
 }
 
 /** Collect `key -> ComponentInfo` from one common/component_templates/*.txt file. */
@@ -20,6 +22,7 @@ export function parseComponentTemplates(text: string, into: Map<string, Componen
       kind: block.str("type") ?? "",
       damageType: tag ? tag.slice("weapon_type_".length) : "",
       icon: block.str("icon") ?? null,
+      size: block.str("size") ?? "",
     });
   }
 }

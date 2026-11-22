@@ -221,6 +221,7 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
         kind: c?.kind ?? "",
         damageType: c?.damageType ?? "",
         icon: c?.icon ?? null,
+        slot: c?.size ?? "",
       };
     }
 

@@ -55,6 +55,8 @@ export interface WeaponInfo {
   kind: string; // instant, missile, point_defence, …
   damageType: string; // kinetic, energy, explosive, …
   icon: string | null; // sprite key into the icons table
+  /** The slot it fits (small … titanic, torpedo); missing in records before extract version 6. */
+  slot?: string;
 }
 
 export interface DesignInfo {

@@ -43,11 +43,37 @@ function FleetName({ fleet, side }: { fleet: FleetRecord; side: Side }) {
   );
 }
 
+/** The slot letters the ship designer uses, and what each means. */
+const SLOTS: Record<string, [string, string]> = {
+  small: ["S", "Small slot"],
+  medium: ["M", "Medium slot"],
+  large: ["L", "Large slot"],
+  extra_large: ["X", "Extra large slot"],
+  titanic: ["T", "Titan slot"],
+  torpedo: ["G", "Guided (torpedo) slot"],
+  point_defence: ["P", "Point-defense slot"],
+  planet_killer: ["W", "World cracker slot"],
+};
+
+function SlotTag({ weapon }: { weapon: WeaponInfo | undefined }) {
+  if (!weapon?.slot) return null;
+  // Hangars fit large slots but the designer marks them H.
+  const [letter, title] =
+    weapon.kind === "strike_craft" ? ["H", "Hangar"] : (SLOTS[weapon.slot] ?? []);
+  if (!letter) return null;
+  return (
+    <span className="slot" title={title}>
+      {letter}
+    </span>
+  );
+}
+
 function WeaponName({ weapon, id }: { weapon: WeaponInfo | undefined; id: string }) {
   return (
     <>
       <WeaponIcon weapon={weapon} small />
       <span className="wname">{weapon?.name ?? id}</span>
+      <SlotTag weapon={weapon} />
       {weapon?.damageType && (
         <span className={`tag t-${weapon.damageType}`}>
           {weapon.damageType.replaceAll("_", " ")}

@@ -148,17 +148,28 @@ test("load game data, import saves, read planets, a battle and a species", async
     .locator("#battle-section-summary")
     .screenshot({ path: join(SHOTS, "7c-summary-recorded.png") });
   await estimates.check();
-  // Damage by fleet, opened down to weapons, as share of each column.
+  // Our weapons, each opened onto what it hit and the designs fitted with it, as share of each
+  // column. Which of our fleets fired isn't recorded, so Fleet is off for our weapons.
   const damage = page.locator("#battle-section-damage");
-  await damage.getByRole("radio", { name: "Fleet" }).click();
+  await expect(damage.getByRole("radio", { name: "Fleet" })).toBeDisabled();
   await damage.getByRole("radio", { name: "% of column" }).click();
   await damage.locator(".expand-all").click();
+  await expect(damage.locator(".rel", { hasText: "Equipped on our ships" }).first()).toBeVisible();
   // Total column (4th damage cell) always has a value.
   await expect(damage.locator(".weapons tbody tr").first().locator("td.dmg").nth(3)).toContainText(
     "%",
   );
-  await page.screenshot({ path: join(SHOTS, "7b-battle-full.png"), fullPage: true });
+  // The content pane scrolls on its own; a tall window shows the whole section.
+  await page.setViewportSize({ width: 1600, height: 3000 });
+  await damage.screenshot({ path: join(SHOTS, "7b-our-weapons.png") });
+  await page.setViewportSize({ width: 1600, height: 1000 });
   await damage.getByRole("radio", { name: "Damage", exact: true }).click();
+  // Their weapons by fleet.
+  await damage.getByRole("radio", { name: /Their weapons/ }).click();
+  await damage.getByRole("radio", { name: "Fleet" }).click();
+  await damage.locator(".expand-all").click();
+  await damage.screenshot({ path: join(SHOTS, "7e-their-weapons.png") });
+  await damage.getByRole("radio", { name: /Our weapons/ }).click();
   await page.locator("#battle-section-summary").screenshot({ path: join(SHOTS, "7c-summary.png") });
   const defenses = page.locator("#battle-section-defenses");
   await defenses.locator(".expand-all").click();

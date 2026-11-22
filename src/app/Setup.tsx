@@ -30,7 +30,14 @@ function GameDataCard() {
     async () => {
       const row = await db.gamedata.get("planets");
       const traits = await db.gamedata.get("traits");
-      return row?.id === "planets" && !!row.data.zones && !!row.data.categoryParents && !!traits;
+      const components = await db.gamedata.get("components");
+      // Slot sizes came with 1.1.0.
+      const sized =
+        components?.id === "components" &&
+        [...components.entries.values()].some((c) => c.size !== undefined);
+      return (
+        row?.id === "planets" && !!row.data.zones && !!row.data.categoryParents && !!traits && sized
+      );
     },
     [],
     true,
@@ -125,8 +132,8 @@ function GameDataCard() {
       </p>
       {loaded && !hasPlanetData && (
         <p className="notice">
-          Loaded by an older version: drop the folder again to add deposits, zones, job output and
-          leader traits, then click <b>All new</b> to re-read your saves.
+          Loaded by an older version: drop the folder again to add deposits, zones, job output,
+          leader traits and weapon slot sizes, then click <b>All new</b> to re-read your saves.
         </p>
       )}
     </div>

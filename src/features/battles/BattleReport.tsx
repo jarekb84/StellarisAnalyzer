@@ -5,20 +5,31 @@ import { type ReactNode, useMemo } from "react";
 import { useStoredState } from "@/app/prefs";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import type { CellOpts, Colour, Show } from "./cells";
-import { useLoadoutLookup, usePowerBefore } from "./data";
+import { useLoadouts, usePowerBefore } from "./data";
+import { lookupFrom } from "./designs";
 import { EstimateToggle, useEstimates } from "./estimates";
 import { DamageSection, DefenseSection } from "./FireSections";
 import { ForcesSection } from "./ForcesSection";
 import { num, reasonLabel } from "./format";
 import { combatParts, type Parts } from "./parts";
-import type { BattleRecord } from "./types";
+import type { BattleRecord, DesignLoadout } from "./types";
 
-const noLoadouts = () => null;
+export interface Combat {
+  /** The battles' fire cut into slices. */
+  parts: Parts;
+  /** Our design loadouts: who carries what, for the split and for "equipped on our ships". */
+  loadouts: DesignLoadout[];
+}
+
+const NONE: DesignLoadout[] = [];
 
 /** Our design loadouts for these battles, and their fire cut into slices. */
-export function useParts(battles: BattleRecord[]): Parts {
-  const lookup = useLoadoutLookup(battles[0]?.playthroughId);
-  return useMemo(() => combatParts(battles, lookup ?? noLoadouts), [battles, lookup]);
+export function useCombat(battles: BattleRecord[]): Combat {
+  const rows = useLoadouts(battles[0]?.playthroughId) ?? NONE;
+  return useMemo(() => {
+    const designs = Object.assign({}, ...battles.map((b) => b.designs));
+    return { parts: combatParts(battles, lookupFrom(rows, designs)), loadouts: rows };
+  }, [battles, rows]);
 }
 
 const sectionId = (id: string) => `battle-section-${id}`;
@@ -75,12 +86,12 @@ export function Section({
 /** Damage and Defenses, with the cell options both share. */
 export function CombatSections({
   view,
-  parts,
+  combat,
   single,
   estimates,
 }: {
   view: CombatView;
-  parts: Parts;
+  combat: Combat;
   single: boolean;
   estimates: boolean;
 }) {
@@ -91,7 +102,7 @@ export function CombatSections({
     setShow(o.show);
     setColour(o.colour);
   };
-  const props = { view, parts, opts, setOpts, single, estimates };
+  const props = { view, ...combat, opts, setOpts, single, estimates };
   return (
     <>
       <Section id="damage" title="Damage" sub="Who dealt it, and how well it suited what it hit">
@@ -163,7 +174,7 @@ export function Score({ view }: { view: CombatView }) {
 export function BattleReport({ battle }: { battle: BattleRecord }) {
   const before = usePowerBefore(battle);
   const battles = useMemo(() => [battle], [battle]);
-  const parts = useParts(battles);
+  const combat = useCombat(battles);
   const view: CombatView = battle;
   const [estimates, setEstimates] = useEstimates();
 
@@ -199,7 +210,7 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
       >
         <ForcesSection
           view={view}
-          parts={parts}
+          parts={combat.parts}
           before={before}
           afterDate={battle.sourceDate}
           estimates={estimates}
@@ -215,7 +226,7 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
         )}
       </Section>
 
-      <CombatSections view={view} parts={parts} single estimates={estimates} />
+      <CombatSections view={view} combat={combat} single estimates={estimates} />
       <footer className="note">
         Efficiency = damage dealt ÷ the weapon's base damage on that layer (over 100% = strong
         against that layer). Hit / Dodged / Missed are per shot. The game records damage per weapon

@@ -39,7 +39,9 @@ export function ExpandAll({
   x: Expansion;
 }) {
   if (!nodes.some((n) => n.children.length)) return null;
-  const any = x.open.size > 0;
+  // Only this tree's rows count: switching side or grouping leaves the old tree's keys behind.
+  const keys = allKeys(nodes);
+  const any = keys.some((k) => x.open.has(k));
   return (
     <button
       type="button"
@@ -90,7 +92,7 @@ export interface TreeTableProps {
   /** First column's header: what the top level groups by. */
   heading: string;
   totalLabel: string;
-  label: (n: BreakdownNode) => ReactNode;
+  label: (n: BreakdownNode, depth: number) => ReactNode;
   /** Ships in a group, when it can be counted (single battles). */
   ships?: (n: BreakdownNode) => number | null;
   opts: CellOpts;
@@ -131,7 +133,7 @@ export function TreeTable(props: TreeTableProps) {
                 hasChildren={n.children.length > 0}
                 onToggle={() => x.toggle(n.key)}
               >
-                {props.label(n)}
+                {props.label(n, depth)}
               </TreeCell>
             </td>
             {ships && <td className="n">{count ? num(count) : ""}</td>}

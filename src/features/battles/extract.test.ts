@@ -41,6 +41,7 @@ describe.skipIf(!local)("extractSave on a real save", () => {
   it("loads game data", () => {
     expect(game.loc.size).toBeGreaterThan(50_000);
     expect(game.components.get("SMALL_MASS_DRIVER_1")?.damageType).toBe("kinetic");
+    expect(game.components.get("PERDITION_BEAM_TITAN")?.size).toBe("titanic");
     expect(game.loc.get("SMALL_MASS_DRIVER_1")).toBe("Small Mass Driver");
   });
 
@@ -84,6 +85,7 @@ describe.skipIf(!local)("extractSave on a real save", () => {
     expect(b.dmgOut.length + b.dmgIn.length).toBeGreaterThan(0);
     expect(b.enemies[0]?.species).toBeTruthy();
     for (const w of Object.values(b.weapons)) expect(w.name).not.toMatch(/^[A-Z0-9_]+$/);
+    expect(Object.values(b.weapons).some((w) => w.slot)).toBe(true);
     expect(Object.values(b.designs).some((d) => d.size)).toBe(true);
 
     // Our armed designs' loadouts: weapons per growth stage, matching the battle's templates.

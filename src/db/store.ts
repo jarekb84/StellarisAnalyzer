@@ -25,7 +25,7 @@ export interface StoreResult extends BattleStoreResult {
  * re-reads saves imported before. 2: planets. 3: zone slots and their buildings.
  * 4: leaders, planet governor ids and job output. 5: our design loadouts, growth stages.
  */
-export const EXTRACT_VERSION = 5;
+export const EXTRACT_VERSION = 6;
 
 /** Placeholder the worker uses in record ids when the playthrough isn't known yet. */
 export const PENDING_PLAYTHROUGH = "\u0000pending";

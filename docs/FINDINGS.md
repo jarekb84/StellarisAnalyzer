@@ -30,6 +30,12 @@ and after that the stats are gone from every later save.
   `country[player].fleets_manager.owned_fleets`. Each import stores the loadouts of the designs our
   armed fleets fly (the newest save's version wins), so battles imported earlier can use them.
   Enemy loadouts are never read.
+- **Slot size.** `size` in each `common/component_templates` entry: small, medium, large,
+  extra_large, titanic, torpedo, point_defence, planet_killer (also aux and engulf for
+  non-weapons). Stored on each battle's weapons at import.
+- **Designs fitted with a weapon.** Read from our stored loadouts, not the battle: every design of
+  ours whose newest loadout has the weapon, and how many of it fought. A battle's design id that no
+  loadout has (replaced by an upgrade since) is matched by the design's name.
 - **Efficiency.** It's damage ÷ base damage per layer. For example, a coilgun with 1158.39 damage on
   772.26 base is at 150% against shields.
 

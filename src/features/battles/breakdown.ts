@@ -3,6 +3,7 @@
  * Damage and Defenses sections), and the force summary (side → fleet → design).
  */
 import { Damage, Shots } from "./analysis";
+import type { Carrier } from "./designs";
 import { type Part, type Parts, Sources } from "./parts";
 import type { DesignInfo, FleetRecord } from "./types";
 
@@ -12,7 +13,8 @@ export type Side = "ours" | "theirs";
 export interface BreakdownNode {
   /** Unique within the tree: the path of group keys. */
   key: string;
-  level: Level;
+  /** "group": a row naming the list below it (weaponTree.ts). */
+  level: Level | "group";
   /** A fleet index, design id or weapon key from the group; "-1" / "": not matched. */
   id: string;
   damage: Damage;
@@ -24,6 +26,10 @@ export interface BreakdownNode {
   fleets: Set<number>;
   designs: Set<string>;
   children: BreakdownNode[];
+  /** Whose fleet or design the row is, when not the table's side. */
+  side?: Side;
+  /** One of our designs listed from its loadout: what it carries, and how many fought. */
+  carry?: Carrier;
 }
 
 export interface ViewNames {
@@ -57,7 +63,7 @@ export function groupKeys(view: ViewNames, side: Side): GroupKey {
 const idOf = (level: Level, p: Part) =>
   level === "fleet" ? String(p.fleet) : level === "design" ? p.design : p.weapon;
 
-const unmatched = (n: { level: Level; id: string }) =>
+const unmatched = (n: { level: Level | "group"; id: string }) =>
   (n.level === "fleet" && n.id === "-1") || (n.level === "design" && !n.id);
 
 /** Biggest damage first, then most shots; groups that couldn't be matched last. */
@@ -69,7 +75,7 @@ function byWeight(a: BreakdownNode, b: BreakdownNode) {
   );
 }
 
-function sumParts(parts: Part[]) {
+export function sumParts(parts: Part[]) {
   const damage = new Damage();
   const shots = new Shots();
   const dmgFrom = new Sources();

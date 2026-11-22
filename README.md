@@ -62,11 +62,15 @@ can't show:
 - **Three sections to jump between**, each a table you open row by row (▸), or all at once:
   - **Summary:** each side (ships, losses, power before and after, damage dealt and taken), then its
     fleets, then their ships, with the share of the enemy's fire each drew and how much it dodged.
-  - **Damage:** our weapons or theirs, grouped by **weapon** (then the ships carrying it), **ship**
-    (then its weapons) or **fleet** (then its ships, then their weapons), against hull, armor and
-    shields.
-  - **Defenses:** our ships or theirs: who drew fire, how much they dodged, and which layers soaked
-    it, by fleet, ship or the weapon that hit them.
+  - **Damage:** each of our weapons opens onto **the enemy classes it hit** and **our ships
+    equipped with it** (from your ship designs, even ones that weren't in the fight, with how many
+    each carries). Their weapons open onto the ships of ours they hit, or group by their fleet.
+  - **Defenses:** our ships under their fire, or theirs under ours: who drew fire, how much they
+    dodged, and which layers soaked it, by fleet, ship or the weapon that hit them.
+  - Child rows say how they relate to the row above ("hit by", "on"), and the first column's
+    heading names every level.
+- **Weapons show their slot** (S, M, L, X, T for titan, G for torpedo, P for point defense, H for
+  hangar) beside their damage type.
 - **Cells read four ways**: damage, % of the column (a weapon's part of all hull damage), % of all
   damage, or efficiency. **Colour** shows effectiveness by default (green: the weapon suits that
   layer, red: it doesn't, none near 100%), or damage heat, or nothing. Hover a cell for all four.
