@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { damageByWeapon, layerShares, lostIn, mergeBattles } from "./analysis";
-import { CombatSections, Score, Section, SectionNav, useCombat } from "./BattleReport";
+import { CombatSections, Score, Section, SectionNav, useCombat, useSlots } from "./BattleReport";
 import { EstimateToggle, useEstimates } from "./estimates";
 import { num, pct } from "./format";
 import type { BattleGroup } from "./grouping";
@@ -43,7 +43,8 @@ export function GroupReport({
   group: BattleGroup;
   onSelect: (battle: BattleRecord) => void;
 }) {
-  const view = useMemo(() => mergeBattles(group.battles), [group.battles]);
+  const merged = useMemo(() => mergeBattles(group.battles), [group.battles]);
+  const [view, slotNote] = useSlots(merged);
   const combat = useCombat(group.battles);
   const [estimates, setEstimates] = useEstimates();
   const first = group.battles[group.battles.length - 1];
@@ -73,6 +74,7 @@ export function GroupReport({
       >
         <EstimateToggle on={estimates} set={setEstimates} />
       </SectionNav>
+      {slotNote}
       <Section
         id="battles"
         title="Battles"

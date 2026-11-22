@@ -67,7 +67,7 @@ can't show:
     each carries). Their weapons open onto the ships of ours they hit, or group by their fleet.
   - **Defenses:** our ships under their fire, or theirs under ours: who drew fire, how much they
     dodged, and which layers soaked it, by fleet, ship or the weapon that hit them.
-  - Child rows say how they relate to the row above ("hit by", "on"), and the first column's
+  - Child rows say how they relate to the row above ("hit by", "hit"), and the first column's
     heading names every level.
 - **Weapons show their slot** (S, M, L, X, T for titan, G for torpedo, P for point defense, H for
   hangar) beside their damage type.

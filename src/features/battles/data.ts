@@ -1,7 +1,9 @@
 // What a battle report reads besides the battle: fleet power from the save before it, and our
-// design loadouts (to split weapon damage across the ships carrying it).
+// design loadouts (to split weapon damage across the ships carrying it), and the game's
+// component templates (weapon slot sizes).
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/db/schema";
+import type { Components } from "./slots";
 import type { BattleRecord, DesignLoadout, PowerSnapshot } from "./types";
 
 /** The latest imported save at or before the battle's start, if any. */
@@ -26,4 +28,10 @@ export function useLoadouts(playthroughId: string | undefined): DesignLoadout[] 
       [playthroughId],
     ) ?? null
   );
+}
+
+/** The loaded game data's component templates; null while loading or before game data loads. */
+export function useComponents(): Components | null {
+  const row = useLiveQuery(() => db.gamedata.get("components"));
+  return row?.id === "components" ? row.entries : null;
 }

@@ -17,7 +17,7 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Hosted on Cloudflare (static assets, deployed on push)                                                                                   | `wrangler.jsonc`, README                    |
 | Our weapon opens onto the enemy classes it hit and our designs equipped with it (from loadouts, even designs not in the fight)           | `weaponTree.ts`, `designs.ts`               |
 | Damage groups only by what's recorded: our weapons by weapon; their weapons by weapon or fleet (Ship grouping removed)                   | `FireSections.tsx`                          |
-| Clearer direction: "Our weapons → their ships", "Our ships ← their fire", level names in the heading, "hit by" / "on" on child rows      | `FireSections.tsx`                          |
+| Clearer direction: "Our weapons → their ships", "Our ships ← their fire", level names in the heading, "hit by" / "hit" on child rows     | `FireSections.tsx`                          |
 | Filters sit right above the table they change, below the damage strip and takeaways                                                      | `FireSections.tsx`                          |
 | Weapon slot size (S/M/L/X/T/G/P/H) beside each weapon                                                                                    | `labels.tsx`, `gamedata/components.ts`      |
 | Recorded numbers by default; a remembered switch fills per-fleet and per-ship numbers in from fleets and loadouts (in italics)           | `estimates.tsx`, `parts.ts` (`Sources`)     |

@@ -5,13 +5,14 @@ import { type ReactNode, useMemo } from "react";
 import { useStoredState } from "@/app/prefs";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import type { CellOpts, Colour, Show } from "./cells";
-import { useLoadouts, usePowerBefore } from "./data";
+import { useComponents, useLoadouts, usePowerBefore } from "./data";
 import { lookupFrom } from "./designs";
 import { EstimateToggle, useEstimates } from "./estimates";
 import { DamageSection, DefenseSection } from "./FireSections";
 import { ForcesSection } from "./ForcesSection";
 import { num, reasonLabel } from "./format";
 import { combatParts, type Parts } from "./parts";
+import { slotsMissing, withSlots } from "./slots";
 import type { BattleRecord, DesignLoadout } from "./types";
 
 export interface Combat {
@@ -119,6 +120,19 @@ export function CombatSections({
   );
 }
 
+/** A view with weapon slot sizes from the game data, and a note when that data is too old. */
+export function useSlots<V extends CombatView>(view: V): [V, ReactNode] {
+  const components = useComponents();
+  const withSizes = useMemo(() => withSlots(view, components), [view, components]);
+  const note = slotsMissing(components) ? (
+    <p className="note">
+      Weapon slot sizes need newer game data: <a href="#setup">Setup</a> → drop the Stellaris folder
+      again.
+    </p>
+  ) : null;
+  return [withSizes, note];
+}
+
 function EnemyChips({ battle }: { battle: BattleRecord }) {
   return (
     <div className="chips">
@@ -175,7 +189,7 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
   const before = usePowerBefore(battle);
   const battles = useMemo(() => [battle], [battle]);
   const combat = useCombat(battles);
-  const view: CombatView = battle;
+  const [view, slotNote] = useSlots<CombatView>(battle);
   const [estimates, setEstimates] = useEstimates();
 
   return (
@@ -202,6 +216,7 @@ export function BattleReport({ battle }: { battle: BattleRecord }) {
       >
         <EstimateToggle on={estimates} set={setEstimates} />
       </SectionNav>
+      {slotNote}
 
       <Section
         id="summary"

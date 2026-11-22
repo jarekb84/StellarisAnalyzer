@@ -1,7 +1,7 @@
 // The Damage and Defenses sections. Damage: each side's weapons and what they hit (ours also
 // list the designs fitted with them), or their fleets and their weapons. Defenses: each side's
 // ships and the fire they took, by ship, weapon or fleet. Controls sit right above the table they
-// change; each child row says how it relates to its parent ("hit by", "on").
+// change; each child row says how it relates to its parent ("hit by", "hit").
 import { useStoredState } from "@/app/prefs";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import { type BreakdownNode, breakdown, groupKeys, type Level, type Side } from "./breakdown";
@@ -36,7 +36,7 @@ const DEFENSE_LEVELS: Record<Group, Level[]> = {
 
 const GROUP_LABEL: Record<GroupId, [string, string]> = {
   "on-them": [
-    "On their ships",
+    "Damage to their ships",
     "The classes it hit. Damage is recorded per enemy fleet; per class it's split by the hits each took.",
   ],
   "carried-by": [
@@ -193,7 +193,7 @@ export function DamageSection(props: SectionProps) {
               ? "Their fleet ▸ its weapons"
               : "Their weapon ▸ our ships it hit"
         }
-        verb={side === "theirs" && group === "weapon" ? () => "on" : undefined}
+        verb={side === "theirs" && group === "weapon" ? () => "hit" : undefined}
         totalLabel={side === "ours" ? "All our weapons" : "All their weapons"}
         ships={single ? shipCounter(view, side) : undefined}
         opts={opts}
@@ -270,7 +270,11 @@ export function DefenseSection({ view, parts, opts, setOpts, single, estimates }
         nodes={nodes}
         heading={DEFENSE_HEADING[side][group]}
         verb={(n) =>
-          n.level === "weapon" ? "hit by" : n.level === "design" && group === "weapon" ? "on" : null
+          n.level === "weapon"
+            ? "hit by"
+            : n.level === "design" && group === "weapon"
+              ? "hit"
+              : null
         }
         totalLabel={side === "ours" ? "All fire on our ships" : "All fire on their ships"}
         ships={single ? shipCounter(view, side) : undefined}

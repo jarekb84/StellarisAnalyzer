@@ -107,9 +107,11 @@ different cuts without burying the player. Every view follows these:
   bar.
 - **Every row says what it is.** When a tree changes side or meaning between levels, say so: name
   the levels in the first column's heading ("Our ship ▸ their weapons that hit it"), prefix child
-  rows with how they relate ("hit by", "on"), and put a labelled row above a list that means
-  something different from its siblings ("On their ships", "Equipped on our ships"). Direction
+  rows with how they relate ("hit by", "hit"), and put a labelled row above a list that means
+  something different from its siblings ("Damage to their ships", "Equipped on our ships"). Direction
   goes in the control's label ("Our weapons → their ships").
+- **Pick words that can't be misread.** "On their ships" under a weapon read as "fitted on their
+  ships"; "Damage to their ships" can't. Test a label by asking what else it could mean.
 - **Offer only what the data can answer.** A grouping or view with nothing recorded behind it is
   noise: remove it, or disable it with a tooltip that says why. Estimates stay behind a switch and
   look different (italics).
