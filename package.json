@@ -1,7 +1,7 @@
 {
   "name": "stellaris-analyzer",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Stellaris save-game analyzer: planet breakdowns with history, and per-weapon battle debriefs",
   "scripts": {
