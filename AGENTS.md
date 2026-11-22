@@ -94,6 +94,31 @@ replaced a spreadsheet, so it must be at least as dense and quicker to read.
 - **Advice comes from what a planet has** (size, deposits, strategic resources), never from what's
   already built: what's built is what the advice is checked against.
 
+## Showing a lot without overwhelming
+
+Stellaris has far more numbers than one screen can hold, and the app exists to show them in
+different cuts without burying the player. Every view follows these:
+
+- **Simple surface, full depth on request.** The resting view answers the question the page is for
+  (who won, which weapon carried, which planet needs work). Detail is one deliberate interaction
+  away: a row caret, a hover title, a switch. Never in the resting state.
+- **Controls sit next to what they change.** A table's filters go right above that table, not at
+  the top of a section above unrelated text. A switch for the whole page goes in the page's sticky
+  bar.
+- **Every row says what it is.** When a tree changes side or meaning between levels, say so: name
+  the levels in the first column's heading ("Our ship ▸ their weapons that hit it"), prefix child
+  rows with how they relate ("hit by", "on"), and put a labelled row above a list that means
+  something different from its siblings ("On their ships", "Equipped on our ships"). Direction
+  goes in the control's label ("Our weapons → their ships").
+- **Offer only what the data can answer.** A grouping or view with nothing recorded behind it is
+  noise: remove it, or disable it with a tooltip that says why. Estimates stay behind a switch and
+  look different (italics).
+- **Read data from wherever the save keeps it.** If the battle record lacks something the player
+  asks (which ships carry a weapon), look for it elsewhere in the save or game files before saying
+  it can't be done.
+- **Fewer clicks to the answer.** Remember choices per viewer (`useStoredState`), offer "Expand
+  all", and keep the next likely question one click away.
+
 ## Working from long feedback sessions
 
 The user gives feedback as long, transcribed voice notes: one session can cover one feature or ten,
