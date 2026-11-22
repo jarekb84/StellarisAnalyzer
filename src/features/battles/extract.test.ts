@@ -85,5 +85,16 @@ describe.skipIf(!local)("extractSave on a real save", () => {
     expect(b.enemies[0]?.species).toBeTruthy();
     for (const w of Object.values(b.weapons)) expect(w.name).not.toMatch(/^[A-Z0-9_]+$/);
     expect(Object.values(b.designs).some((d) => d.size)).toBe(true);
+
+    // Our armed designs' loadouts: weapons per growth stage, matching the battle's templates.
+    const loadouts = extracted.battles.loadouts;
+    expect(loadouts.length).toBeGreaterThan(0);
+    const carried = new Set(
+      loadouts.flatMap((l) => l.stages.flatMap((st) => Object.keys(st.components))),
+    );
+    const ourWeapons = new Set(b.dmgOut.map((r) => r.weapon));
+    expect([...ourWeapons].some((w) => carried.has(w))).toBe(true);
+    const flown = b.ours.flatMap((f) => f.designsAfter);
+    expect(flown.every((d) => d.stage !== undefined)).toBe(true);
   });
 });

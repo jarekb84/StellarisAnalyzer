@@ -40,7 +40,7 @@ function battle(over: Partial<BattleRecord> & { id: string; playthroughId: strin
 
 const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
-  battles: { records: battles, power: { "12": 340 } },
+  battles: { records: battles, power: { "12": 340 }, loadouts: [] },
   planets: { planets: [], resourceNames: {}, strategic: [] },
   leaders: { leaders: [] },
 });
@@ -149,6 +149,28 @@ describe("planets", () => {
     expect(leaders.map((x) => x.id)).toEqual(["cwm_9|2240.02.01", "cwm_9|2241.02.01"]);
     expect(leaders[0]?.leaders[0]?.name).toBe("Ada");
     expect((await database.saves.get("cwm_9/autosave.sav"))?.extractVersion).toBeGreaterThan(1);
+  });
+
+  it("keeps the newest save's loadout per design", async () => {
+    database = fresh();
+    const info = { playthroughId: "cwm_1", fileName: "a.sav", lastModified: 1, size: 1 };
+    const withLoadout = (date: string, guns: number): SaveExtract => {
+      const base = extract(date, []);
+      const loadout = {
+        id: `${PENDING_PLAYTHROUGH}|42`,
+        playthroughId: PENDING_PLAYTHROUGH,
+        designId: "42",
+        name: "Lancer",
+        stages: [{ size: "Cruiser", components: { MEDIUM_LASER_3: guns } }],
+        gameDate: date,
+      };
+      return { ...base, battles: { ...base.battles, loadouts: [loadout] } };
+    };
+    await storeExtract(withLoadout("2241.01.01", 4), info, database);
+    await storeExtract(withLoadout("2240.01.01", 2), { ...info, fileName: "b.sav" }, database);
+    const row = await database.loadouts.get("cwm_1|42");
+    expect(row).toMatchObject({ playthroughId: "cwm_1", gameDate: "2241.01.01" });
+    expect(row?.stages[0]?.components.MEDIUM_LASER_3).toBe(4);
   });
 });
 

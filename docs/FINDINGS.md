@@ -20,7 +20,16 @@ and after that the stats are gone from every later save.
 - **`fleet_index`.** It always indexes the **enemy** side: the fleet we hit (outgoing), or the fleet
   that shot us (incoming).
 - **`design` in `hit_ratio_*`.** It's the **target's** design. Incoming rows show which of _our_ designs
-  drew fire.
+  drew fire. The target's bio-hull `growth_stage` sits next to it when it has one.
+- **Support weapons.** Evasion and healing guns (`EVASION_GUN_3`, `HEALING_GUN_2`) shoot our own
+  ships: their outgoing rows have `fleet_index=-1` and one of _our_ designs as the target. They
+  aren't shots at the enemy.
+- **Our loadouts.** Our designs' components are in `ship_design[id].growth_stages[i]` (one stage for
+  hulls that don't grow): `ship_size`, then `section { component { template } }`. A ship's design and
+  stage are `ships[id].ship_design_implementation.design` / `.growth_stage`. The player's fleets are
+  `country[player].fleets_manager.owned_fleets`. Each import stores the loadouts of the designs our
+  armed fleets fly (the newest save's version wins), so battles imported earlier can use them.
+  Enemy loadouts are never read.
 - **Efficiency.** It's damage ÷ base damage per layer. For example, a coilgun with 1158.39 damage on
   772.26 base is at 150% against shields.
 

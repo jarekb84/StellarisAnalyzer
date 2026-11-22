@@ -18,6 +18,7 @@ export interface ShotRow {
   weapon: string;
   /** The TARGET's design id: one of their designs (outgoing) or ours (incoming). */
   design: string;
+  /** The enemy fleet; -1 for a support weapon's shot at one of our own ships. */
   fleet: number;
   hits: number;
   misses: number;
@@ -42,7 +43,11 @@ export interface FleetRecord {
   powerAfter: number | null;
   /** False when the fleet no longer existed in that save (destroyed or merged away). */
   alive: boolean;
-  designsAfter: { design: string; count: number }[];
+  /**
+   * Ships per design in the fleet at import (after the battle; ships lost in it are gone).
+   * `stage` is the bio-ship growth stage, missing in records imported before extract version 5.
+   */
+  designsAfter: { design: string; count: number; stage?: number }[];
 }
 
 export interface WeaponInfo {
@@ -90,6 +95,23 @@ export interface BattleRecord {
   sourceSave: string;
   sourceDate: string;
   importedAt: number;
+}
+
+/**
+ * One of the player's own designs: its components per growth stage, so a weapon's damage can
+ * be split across the ships that carry it. Kept apart from battles so battles imported before
+ * loadouts were read get them from any later save. Only the player's designs are read: enemy
+ * loadouts stay behind intel.
+ */
+export interface DesignLoadout {
+  id: string; // `${playthroughId}|${designId}`
+  playthroughId: string;
+  designId: string;
+  name: string;
+  /** Per growth stage (one for hulls that don't grow): ship size and component → count. */
+  stages: { size: string; components: Record<string, number> }[];
+  /** Save the loadout was read from; a later save replaces it. */
+  gameDate: string;
 }
 
 /** Military power of every armed fleet at one save, for "power before the battle". */

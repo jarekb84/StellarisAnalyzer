@@ -8,17 +8,20 @@
  *   hit_ratio_outgoing/_incoming  per weapon template × TARGET design × enemy fleet: hits/misses/evades
  *   targetables_killed_*          point-defense kills per enemy fleet
  *
- * `fleet_index` always indexes the *enemy* side's fleets. Which of our own fleets or
- * ships fired is not recorded. The message lives about two game-months.
+ * `fleet_index` always indexes the *enemy* side's fleets; -1 marks a support weapon's shot at
+ * one of our own ships (evasion and healing guns). Which of our own fleets or ships fired is
+ * not recorded. The message lives about two game-months.
  */
 import type { ComponentInfo } from "@/gamedata/components";
 import { type Loc, localise, renderName } from "@/gamedata/loc";
 import type { Gamestate } from "@/parse/gamestate";
 import { PdxNode, parse, type Range } from "@/parse/pdx";
+import { extractLoadouts, shipDesign } from "./loadouts";
 import {
   type BattleRecord,
   type DamageRow,
   type DesignInfo,
+  type DesignLoadout,
   type EnemyRef,
   type FleetRecord,
   type KillRow,
@@ -32,6 +35,8 @@ export interface BattleExtract {
   records: BattleRecord[];
   /** fleet id -> military power, for every armed fleet in the save. */
   power: Record<string, number>;
+  /** The player's designs flown in this save: armed fleets' and this save's battles'. */
+  loadouts: DesignLoadout[];
 }
 
 export interface BattleOptions {
@@ -110,7 +115,8 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
     const m = parse(text, s, e).node("message");
     if (m?.node("combat_stats")) messages.push(m);
   }
-  if (!messages.length) return { records: [], power };
+  const loadoutOpts = { playthroughId: opts.playthroughId, loc, power };
+  if (!messages.length) return { records: [], power, loadouts: extractLoadouts(gs, loadoutOpts) };
 
   const ships = gs.table("ships");
   const designs = gs.table("ship_design");
@@ -122,13 +128,11 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
   const designInfo = (id: string): DesignInfo => {
     const node = designs.get(id);
     if (!node) return { name: `Design #${id} (retired)`, size: "" };
+    // Bio hulls grow through stages; the last one is what a grown fleet flies.
     let size = "";
     for (const stage of node.node("growth_stages")?.nodes() ?? []) {
       const key = stage.str("ship_size");
-      if (key) {
-        size = localise(loc, key);
-        break;
-      }
+      if (key) size = localise(loc, key);
     }
     return { name: renderName(loc, node.get("name")), size };
   };
@@ -140,10 +144,14 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
     const leader = node.node("leader");
     const id = node.str("fleet") ?? "";
     const live = fleets.get(id);
-    const after = new Map<string, number>();
+    const after = new Map<string, { design: string; stage: number; count: number }>();
     for (const shipId of list(live?.node("ships"))) {
-      const design = ships.get(shipId)?.node("ship_design_implementation")?.str("design");
-      if (design) after.set(design, (after.get(design) ?? 0) + 1);
+      const d = shipDesign(ships.get(shipId));
+      if (!d) continue;
+      const key = `${d.design}|${d.stage}`;
+      const entry = after.get(key) ?? { ...d, count: 0 };
+      entry.count++;
+      after.set(key, entry);
     }
     const leaderName = leader?.get("name");
     return {
@@ -162,9 +170,7 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
         .map((t) => localise(loc, t)),
       powerAfter: live ? Math.round(live.num("military_power")) : null,
       alive: live !== null,
-      designsAfter: [...after]
-        .map(([design, count]) => ({ design, count }))
-        .sort((a, b) => b.count - a.count),
+      designsAfter: [...after.values()].sort((a, b) => b.count - a.count),
     };
   };
 
@@ -272,5 +278,11 @@ export function extractBattles(gs: Gamestate, opts: BattleOptions): BattleExtrac
   });
 
   battles.sort((a, b) => b.endDate.localeCompare(a.endDate));
-  return { records: battles, power };
+  const player = gs.playerCountry();
+  const flown = battles.flatMap((b) =>
+    b.ours
+      .filter((f) => f.countryId === player)
+      .flatMap((f) => f.designsAfter.map((d) => d.design)),
+  );
+  return { records: battles, power, loadouts: extractLoadouts(gs, loadoutOpts, flown) };
 }

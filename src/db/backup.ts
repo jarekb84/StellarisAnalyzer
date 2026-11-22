@@ -1,16 +1,17 @@
 import type { Playthrough, SaveRecord } from "@/domain/types";
-import type { BattleRecord, PowerSnapshot } from "@/features/battles/types";
+import type { BattleRecord, DesignLoadout, PowerSnapshot } from "@/features/battles/types";
 import type { LeaderSnapshot } from "@/features/governors/types";
 import type { PlanetPlan, PlanetSnapshot } from "@/features/planets/types";
 import { type DebriefDb, db as defaultDb, playthroughTables } from "./schema";
 
 /**
  * Everything imported and planned, as a portable file: to move browsers, keep a copy,
- * or share a playthrough. Versions 1 (battles only) and 2 (no leaders) still restore.
+ * or share a playthrough. Versions 1 (battles only), 2 (no leaders) and 3 (no loadouts) still
+ * restore.
  */
 export interface Backup {
   app: "stellaris-analyzer" | "battle-debrief";
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   exportedAt: string;
   playthroughs: Playthrough[];
   battles: BattleRecord[];
@@ -19,12 +20,13 @@ export interface Backup {
   planets?: PlanetSnapshot[];
   plans?: PlanetPlan[];
   leaders?: LeaderSnapshot[];
+  loadouts?: DesignLoadout[];
 }
 
 export async function exportBackup(database: DebriefDb = defaultDb): Promise<Backup> {
   return {
     app: "stellaris-analyzer",
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     playthroughs: await database.playthroughs.toArray(),
     battles: await database.battles.toArray(),
@@ -33,6 +35,7 @@ export async function exportBackup(database: DebriefDb = defaultDb): Promise<Bac
     planets: await database.planets.toArray(),
     plans: await database.plans.toArray(),
     leaders: await database.leaders.toArray(),
+    loadouts: await database.loadouts.toArray(),
   };
 }
 
@@ -62,6 +65,7 @@ export async function importBackup(
     await database.planets.bulkPut(b.planets ?? []);
     await database.plans.bulkPut(b.plans ?? []);
     await database.leaders.bulkPut(b.leaders ?? []);
+    await database.loadouts.bulkPut(b.loadouts ?? []);
   });
   return {
     battles: b.battles.length,

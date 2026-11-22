@@ -7,7 +7,7 @@ export interface BattleStoreResult {
 }
 
 /**
- * Store one save's battles and fleet power. Runs inside the importer's transaction.
+ * Store one save's battles, fleet power and our design loadouts (the newest save's wins). Runs inside the importer's transaction.
  * A battle is keyed by playthrough, system, dates and our fleet ids, so re-importing is idempotent.
  */
 export async function storeBattles(
@@ -35,6 +35,11 @@ export async function storeBattles(
         await database.battles.put({ ...b, importedAt: existing.importedAt });
       }
     }
+  }
+  for (const l of extract.loadouts) {
+    const row = { ...l, playthroughId, id: `${playthroughId}|${l.designId}` };
+    const existing = await database.loadouts.get(row.id);
+    if (!existing || existing.gameDate <= row.gameDate) await database.loadouts.put(row);
   }
   if (save.gameDate) {
     await database.power.put({
