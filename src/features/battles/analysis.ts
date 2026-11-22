@@ -129,12 +129,6 @@ export const damageByWeapon = (rows: DamageRow[]) =>
     (r) => r.weapon,
     () => new Damage(),
   );
-export const damageByFleet = (rows: DamageRow[]) =>
-  groupBy(
-    rows,
-    (r) => r.fleet,
-    () => new Damage(),
-  );
 export const shotsByWeapon = (rows: ShotRow[]) =>
   groupBy(
     rows,
@@ -203,46 +197,6 @@ export function missileDefense(view: CombatView, incoming: boolean): MissileDefe
     }
   }
   return { killed, resolved, hits, craftKilled };
-}
-
-export interface DesignGroup {
-  key: string;
-  name: string;
-  size: string;
-  shots: Shots;
-  byWeapon: Map<string, number>;
-  fleets: Set<number>;
-  designIds: Set<string>;
-}
-
-/**
- * Shots grouped by the design that was shot at, by name + hull: an upgraded
- * design gets a new id but keeps its name, and that's what the player sees.
- */
-export function shotsByDesign(view: CombatView, rows: ShotRow[]): DesignGroup[] {
-  const out = new Map<string, DesignGroup>();
-  for (const r of rows) {
-    const info = view.designs[r.design] ?? { name: `Design #${r.design}`, size: "" };
-    const key = `${info.name}|${info.size}`;
-    let g = out.get(key);
-    if (!g) {
-      g = {
-        key,
-        name: info.name,
-        size: info.size,
-        shots: new Shots(),
-        byWeapon: new Map(),
-        fleets: new Set(),
-        designIds: new Set(),
-      };
-      out.set(key, g);
-    }
-    g.shots.add(r);
-    g.byWeapon.set(r.weapon, (g.byWeapon.get(r.weapon) ?? 0) + r.hits + r.misses + r.evades);
-    g.fleets.add(r.fleet);
-    g.designIds.add(r.design);
-  }
-  return [...out.values()].sort((a, b) => b.shots.total - a.shots.total);
 }
 
 export const shipsIn = (f: FleetRecord) => f.sizes.reduce((n, s) => n + s.count, 0);

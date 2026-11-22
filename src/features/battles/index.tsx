@@ -9,6 +9,7 @@ import { BattleReport } from "./BattleReport";
 import { GroupReport } from "./GroupReport";
 import { groupBattles } from "./grouping";
 import { battlePath, parseBattlePath } from "./path";
+import "./battles.css";
 
 function Welcome() {
   return (

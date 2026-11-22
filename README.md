@@ -59,11 +59,20 @@ game files, and the save doesn't record what each job makes after other bonuses.
 **Battles.** Every fleet battle, with the per-weapon tables the in-game _Fleet Combat Stats_ window
 can't show:
 
-- **Weapon × hull/armor/shields tables** for both sides, with totals and three views: damage, % of all
-  damage, and efficiency against each layer.
+- **Three sections to jump between**, each a table you open row by row (▸), or all at once:
+  - **Summary:** each side (ships, losses, power before and after, damage dealt and taken), then its
+    fleets, then their ships, with the share of the enemy's fire each drew and how much it dodged.
+  - **Damage:** our weapons or theirs, grouped by **weapon** (then the ships carrying it), **ship**
+    (then its weapons) or **fleet** (then its ships, then their weapons), against hull, armor and
+    shields.
+  - **Defenses:** our ships or theirs: who drew fire, how much they dodged, and which layers soaked
+    it, by fleet, ship or the weapon that hit them.
+- **Cells read four ways**: damage, % of the column (a weapon's part of all hull damage), % of all
+  damage, or efficiency. **Colour** shows effectiveness by default (green: the weapon suits that
+  layer, red: it doesn't, none near 100%), or damage heat, or nothing. Hover a cell for all four.
 - **Hit / dodged / missed** per weapon, and **point-defense interception** of their missiles.
-- **Which of your designs drew fire**, and how well each one dodged.
-- **Enemy classes engaged.** Class names and hulls only, never loadouts.
+- **Enemy classes and fleets.** Class names and hulls only, never loadouts; their weapons are shown
+  for their whole side and per fleet as damage, never per class.
 - **Fleet power before and after the battle.** "Before" comes from the newest imported save dated before
   the fight.
 - **Plain-language takeaways**, such as "they lean on armor" or "their main weapon is anti-shield, so
@@ -104,8 +113,11 @@ back in. Clearing this site's data in the browser deletes the history.
   capital, habitat and tech bonuses aren't in the save.
 - **Colony capacity**, which the growth curve follows. Fill uses housing used ÷ housing, the
   closest number the save keeps, and max colony size is estimated from it.
-- **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_ fleet only.
-- **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't.
+- **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_
+  fleet only. Ship and fleet rows split each weapon's damage across your surviving ships that
+  carry it, by how many they carry (marked ≈), so a fleet aura or admiral bonus doesn't show in them.
+- **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't; it's
+  split by the hits each design took (≈).
 - **Fleet power at the moment the battle started.** The app uses the newest earlier save instead.
 
 [docs/FINDINGS.md](docs/FINDINGS.md) has the details of what's in the save and how it's read.

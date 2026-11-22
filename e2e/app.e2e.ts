@@ -98,6 +98,9 @@ test("load game data, import saves, read planets, a battle and a species", async
   await page.getByRole("tab", { name: "Output" }).click();
   await expect(page.locator("table.planets th img.gicon").first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, "4b-output.png") });
+  await page.getByRole("radio", { name: "Net" }).click();
+  await page.screenshot({ path: join(SHOTS, "4c-output-net.png") });
+  await page.getByRole("radio", { name: "Production" }).click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator(".advice .zone").first()).toBeVisible();
   await page.locator(".plan-pick select").first().selectOption("unity");
@@ -134,11 +137,24 @@ test("load game data, import saves, read planets, a battle and a species", async
   await expect(page.locator(".wicon").first()).toHaveAttribute("src", /^data:image\/png/);
   await page.screenshot({ path: join(SHOTS, "7-battle.png"), fullPage: false });
 
-  await page.getByRole("button", { name: "% of all damage" }).first().click();
+  // Summary: open every side, fleet and ship.
+  await page.locator(".forces .expand-all").click();
+  await expect(page.locator(".forces tr.sub").first()).toBeVisible();
+  // Damage by fleet, opened down to weapons, as share of each column.
+  const damage = page.locator("#battle-section-damage");
+  await damage.getByRole("radio", { name: "Fleet" }).click();
+  await damage.getByRole("radio", { name: "% of column" }).click();
+  await damage.locator(".expand-all").click();
   // Total column (4th damage cell) always has a value.
-  await expect(page.locator(".weapons tbody tr").first().locator("td.dmg").nth(3)).toContainText(
+  await expect(damage.locator(".weapons tbody tr").first().locator("td.dmg").nth(3)).toContainText(
     "%",
   );
+  await page.screenshot({ path: join(SHOTS, "7b-battle-full.png"), fullPage: true });
+  await damage.getByRole("radio", { name: "Damage", exact: true }).click();
+  await page.locator("#battle-section-summary").screenshot({ path: join(SHOTS, "7c-summary.png") });
+  const defenses = page.locator("#battle-section-defenses");
+  await defenses.locator(".expand-all").click();
+  await defenses.screenshot({ path: join(SHOTS, "7d-defenses.png") });
 
   await page.locator(".group-name").first().click();
   await expect(page.locator(".battle h2")).toContainText("battle(s)");

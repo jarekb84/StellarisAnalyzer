@@ -35,8 +35,15 @@ and after that the stats are gone from every later save.
 
 ### Not recorded anywhere
 
-- Which of our fleets or ships fired a weapon.
-- Damage taken per design.
+- Which of our fleets or ships fired a weapon. The app splits each weapon's damage and shots across
+  the (fleet, design) pairs carrying it, weighted by how many of it they carry: our surviving ships
+  at import, and the design's loadout at that growth stage. A weapon no surviving ship carries
+  (ships lost in the battle, allies' ships, designs no imported save showed) stays "not matched".
+  This can't show fleet auras, admirals or experience: two fleets with the same ships get the same
+  share. See `src/features/battles/parts.ts`.
+- Damage taken per design. Split from each weapon × enemy fleet's damage by the hits each target
+  design took, then across our fleets by how many of the design each flies. Their fire is never
+  split by class, which would amount to showing their loadouts.
 - Fleet power at the moment the battle started. The app uses the newest imported save dated at or before
   the start. Each import stores every armed fleet's `military_power`.
 

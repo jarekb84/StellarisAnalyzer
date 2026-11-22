@@ -1,0 +1,129 @@
+/* Battle report: section nav and headings, toolbars, tree rows, effectiveness tints. */
+
+.secnav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  margin: 14px -16px 0;
+  padding: 6px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.secnav button {
+  padding: 4px 14px;
+  font-weight: 600;
+}
+
+.bsec {
+  scroll-margin-top: 48px;
+}
+.battle h3.bsec-title {
+  font-size: 18px;
+  margin: 30px -16px 10px;
+  padding: 8px 16px;
+  color: var(--text);
+  background: var(--panel-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 6px 0 8px;
+}
+.seg-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.seg-label {
+  color: var(--muted);
+}
+.seg-ctl .modes button {
+  flex: none;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.seg-ctl .modes button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 4px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.note.est {
+  margin-top: 4px;
+}
+
+/* Tree rows: a caret, an indent per level, quieter sub-rows. */
+.tree-cell {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.caret {
+  display: inline-block;
+  width: 18px;
+  padding: 0;
+  margin-right: 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+span.caret {
+  cursor: default;
+}
+.caret:hover {
+  color: var(--accent);
+}
+.tree-table tr.sub {
+  background: var(--panel-2);
+  font-size: 13px;
+}
+.tree-table tr.sub.d2 {
+  font-size: 12px;
+}
+.tree-table tr.side-row td {
+  font-weight: 600;
+}
+.tree-table td.dmg,
+.tree-table th.dmg {
+  min-width: 72px;
+}
+.unplaced {
+  font-style: italic;
+}
+.expand-all {
+  margin-left: 8px;
+  font-weight: normal;
+}
+
+/* Effectiveness against the layer: only clear strengths and weaknesses get a tint. */
+.eff-great {
+  background: rgba(91, 214, 106, 0.34);
+}
+.eff-good {
+  background: rgba(91, 214, 106, 0.16);
+}
+.eff-poor {
+  background: rgba(255, 107, 94, 0.16);
+}
+.eff-bad {
+  background: rgba(255, 107, 94, 0.34);
+}
