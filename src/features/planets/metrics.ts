@@ -1,4 +1,4 @@
-// Numbers derived from one planet record: open jobs, idle pops, utilization, free districts
+// Numbers derived from one planet record: open jobs, idle pops, fill, free districts
 // and building slots, strategic deposits.
 import type { DistrictRow, PlanetRecord } from "./types";
 
@@ -28,13 +28,17 @@ export interface PlanetMetrics {
   idleRobots: number;
   /** Pops by kind: organic, robot, machine. */
   byKind: Record<string, number>;
-  /** Housing used ÷ housing, 0-1; null without housing. */
+  /**
+   * Fill: housing used ÷ housing, 0-1; null without housing. Not pops ÷ housing:
+   * specialists and robots need half a housing each and assimilating pops none, so pops can
+   * pass housing with room left. Growth stops once what pops need passes 115% of housing.
+   */
   housingFill: number | null;
   /**
-   * Pops ÷ housing, 0-1: how full the colony is against its cap, the number the growth
-   * curve follows (fastest near half). null without housing.
+   * Estimated max colony size: the pops at which housing runs out, if new pops need housing
+   * like the ones there now (pops × housing ÷ housing used). null without housing in use.
    */
-  utilization: number | null;
+  maxPops: number | null;
   builtDistricts: number;
   /**
    * Estimated free district slots: planet size plus deposits, minus what's built, never
@@ -119,7 +123,7 @@ export function planetMetrics(p: PlanetRecord, strategicKeys: ReadonlySet<string
     idleRobots,
     byKind,
     housingFill: p.housing > 0 ? p.housingUsed / p.housing : null,
-    utilization: p.housing > 0 ? p.pops / p.housing : null,
+    maxPops: p.housingUsed > 0 ? Math.round((p.pops * p.housing) / p.housingUsed) : null,
     builtDistricts,
     freeDistricts: Math.max(0, p.maxDistricts - builtDistricts),
     ruralFree,

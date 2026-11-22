@@ -17,10 +17,10 @@ export const IDLE_ALERT = 200;
 export type Level = "good" | "fair" | "act" | "warn" | "over" | "bad" | "dim";
 
 /**
- * Pops ÷ housing. Logistic growth is fastest at half the cap: 40–60% is the sweet spot,
- * 30–70% close to it; growth slows at the ends, and near 100% housing runs out.
+ * Fill (housing used ÷ housing). Logistic growth is fastest at half the cap: 40–60% is the
+ * sweet spot, 30–70% close to it; growth slows at the ends, and near 100% housing runs out.
  */
-export function utilizationLevel(u: number | null): Level | null {
+export function fillLevel(u: number | null): Level | null {
   if (u === null) return null;
   if (u >= 0.9) return "bad";
   if (u >= 0.4 && u <= 0.6) return "good";

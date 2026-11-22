@@ -10,7 +10,7 @@ import { TrendContext } from "./PlanetTable";
 import { PlanNotes, PlanSelect } from "./plan";
 import { currentRole, roleLabel } from "./roles";
 import { Sparkline } from "./Sparkline";
-import { utilizationLevel } from "./signals";
+import { fillLevel } from "./signals";
 import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 import type { ZoneSlotRow } from "./types";
 
@@ -174,7 +174,7 @@ export function PlanetDetail({
   const { names } = plan;
   const suggestions = suggestRoles(p, m, plan);
   const advice = adviseZones(p, m, row.plan?.role, suggestions, plan);
-  const util = m.utilization;
+  const fill = m.housingFill;
 
   return (
     <section className="planet-detail">
@@ -268,12 +268,13 @@ export function PlanetDetail({
           )}
           <h4>Colony</h4>
           <p className="small">
-            <span className={`lv lv-${utilizationLevel(util) ?? "none"}`}>
-              {util === null ? "" : `${Math.round(util * 100)}% full`}
+            <span className={`lv lv-${fillLevel(fill) ?? "none"}`}>
+              {fill === null ? "" : `${Math.round(fill * 100)}% full`}
             </span>{" "}
             <span className="muted">
-              ({int(p.pops)} pops of {int(p.housing)} housing; {int(p.housingUsed)} housing used) ·
-              stability {Math.round(p.stability)} · crime {Math.round(p.crime)} · amenities{" "}
+              ({int(p.housingUsed)} of {int(p.housing)} housing used by {int(p.pops)} pops
+              {m.maxPops !== null && `; room for about ${int(m.maxPops)}`}) · stability{" "}
+              {Math.round(p.stability)} · crime {Math.round(p.crime)} · amenities{" "}
               {int(p.amenities - p.amenitiesUsed)} spare
             </span>
           </p>
@@ -288,16 +289,7 @@ export function PlanetDetail({
 
       <div className="trend-grid">
         {(
-          [
-            "pops",
-            "utilization",
-            "growth",
-            "openJobs",
-            "idle",
-            "stability",
-            "jobs",
-            "districts",
-          ] as const
+          ["pops", "fill", "growth", "openJobs", "idle", "stability", "jobs", "districts"] as const
         ).map((k) => (
           <TrendChart key={k} row={row} def={TRENDS[k]} />
         ))}

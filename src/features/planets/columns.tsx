@@ -20,7 +20,7 @@ import { outputColumns } from "./outputColumns";
 import { type Column, trendValue } from "./PlanetTable";
 import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
 import { currentRole } from "./roles";
-import { idleLevel, isRipe, openJobsLevel, utilizationLevel } from "./signals";
+import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 
 export type PlanetTab = "overview" | "population" | "land" | "output" | "plan";
@@ -72,16 +72,30 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     sort: (r) => r.p.pops,
     trend: TRENDS.pops,
   };
-  const utilization: Column = {
+  const fill: Column = {
     key: "util",
     label: "Fill",
     icon: "GFX_text_housing",
     title:
-      "Pops ÷ housing. Growth is fastest around half: green at 40–60%, pale green at 30–70%, amber past 70%, red past 90%.",
+      "Housing used ÷ housing (specialists and robots need half a housing, so pops can pass housing with room left). Growth is fastest around half: green at 40–60%, pale green at 30–70%, amber past 70%, red past 90%.",
     className: "n",
-    render: (r) => (r.m.utilization === null ? null : `${Math.round(r.m.utilization * 100)}%`),
-    sort: (r) => r.m.utilization ?? -1,
-    level: (r) => utilizationLevel(r.m.utilization),
+    render: (r) => (r.m.housingFill === null ? null : `${Math.round(r.m.housingFill * 100)}%`),
+    sort: (r) => r.m.housingFill ?? -1,
+    level: (r) => fillLevel(r.m.housingFill),
+  };
+  const maxPops: Column = {
+    key: "maxPops",
+    label: "≈ Max",
+    title:
+      "Estimated max colony size: the pops at which housing runs out, if new pops need housing like the ones there now (pops × housing ÷ housing used). The save doesn't record the game's colony capacity. Hover for the room left.",
+    className: "n",
+    render: (r) =>
+      r.m.maxPops === null ? null : (
+        <span title={`${int(Math.max(0, r.m.maxPops - r.p.pops))} pops of room`}>
+          {int(r.m.maxPops)}
+        </span>
+      ),
+    sort: (r) => r.m.maxPops ?? -1,
   };
   const growth: Column = {
     key: "growth",
@@ -176,7 +190,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
           sort: (r) => r.plan?.role || currentRole(r.p),
         },
         pops,
-        utilization,
+        fill,
         growth,
         openJobs,
         idle,
@@ -189,7 +203,8 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
       return [
         planet,
         pops,
-        utilization,
+        maxPops,
+        fill,
         growth,
         ...STRATA.map(
           ([s, label]): Column => ({

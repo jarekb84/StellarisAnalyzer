@@ -100,19 +100,19 @@ export const TRENDS = {
     format: int,
   },
   idle: { key: "idle", label: "Idle pops", get: (_, m) => m.idle, better: "down", format: int },
-  housing: {
-    key: "housing",
-    label: "Housing used",
+  fill: {
+    key: "fill",
+    label: "Fill (housing used)",
     get: (_, m) => m.housingFill,
     better: null,
     format: pct,
   },
-  utilization: {
-    key: "utilization",
-    label: "Pops ÷ housing",
-    get: (_, m) => m.utilization,
-    better: null,
-    format: pct,
+  maxPops: {
+    key: "maxPops",
+    label: "Max pops (est.)",
+    get: (_, m) => m.maxPops,
+    better: "up",
+    format: int,
   },
   growth: {
     key: "growth",

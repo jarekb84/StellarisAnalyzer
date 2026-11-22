@@ -74,10 +74,15 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 - **Placeholder jobs.** Jobs with `max_workforce=-1` aren't jobs: `civilian` and `*_unemployment`
   hold idle pops; `assimilation` holds conquered pops being assimilated (they use no housing);
   others hold purge, livestock and so on. Only the first kind counts as idle.
-- **Fill.** The list's fill is pops ÷ `total_housing`, the player's spreadsheet formula and the
-  closest the save gets to the growth curve's capacity. `housing_usage / total_housing` is lower
-  (specialists and robots use half a housing each, assimilating pops none: Bulb 39% vs 7%); the
-  planet page shows both.
+- **Fill.** The list's fill is `housing_usage / total_housing`. It used to be pops ÷ housing (the
+  player's spreadsheet formula), but specialists and robots use half a housing each and
+  assimilating pops none, so pops can pass housing with room left: 8,724 pops in 7,000 housing
+  used only 2,574 of it (124% vs 37%). Overcrowding is measured the same way: the defines stop
+  growth once required housing ÷ housing reaches `OVERCROWDING_NO_GROWTH_THRESHOLD` (1.15) and
+  shrink pops from `OVERCROWDING_DECLINE_THRESHOLD` (1.25).
+- **Max colony size (estimated).** pops × `total_housing` ÷ `housing_usage`: the pops at which
+  housing runs out if new pops need housing like the current ones. The real cap moves with the
+  mix of strata and species.
 - **Building slots.** A zone opens `max_buildings`, or the sum of its `zone_building_slots_add`
   (3 for city and rural specializations, 6 for the government zone). Open slots = slots − the
   zone's `buildings`.

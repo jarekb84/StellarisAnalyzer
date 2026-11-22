@@ -5,13 +5,13 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
 
 **Planets.** Every colony you own, from every save you import:
 
-- **Overview:** role, pops, fill (pops ÷ housing), growth, open jobs, idle pops, free districts,
+- **Overview:** role, pops, fill (housing used ÷ housing), growth, open jobs, idle pops, free districts,
   open building slots, strategic resources (monthly output, a dot per deposit) and alerts as icons.
   Cells are coloured only when they call for a decision: fill in the 40–60% growth sweet spot,
   under 200 open jobs (build), over 600 (hold off), 200+ idle pops, room to build. Pops, growth,
   open jobs and idle pops have a small change and **sparkline** beside them, against the previous
   import, ~1 year, ~5 years or the first one. Group by sector, designation or plan.
-- **Population:** fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
+- **Population:** estimated max colony size (pops at which housing runs out), fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
   robot / machine pops, main species.
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
   other districts, zones in place, strategic resources, other deposit bonuses.
@@ -100,8 +100,8 @@ back in. Clearing this site's data in the browser deletes the history.
 
 - **A planet's real district cap.** Free districts are estimated from planet size and deposits;
   capital, habitat and tech bonuses aren't in the save.
-- **Colony capacity**, which the growth curve follows. Fill uses housing, the closest number the
-  save keeps.
+- **Colony capacity**, which the growth curve follows. Fill uses housing used ÷ housing, the
+  closest number the save keeps, and max colony size is estimated from it.
 - **Which of your fleets or ships fired a weapon.** Damage is recorded per weapon and per _enemy_ fleet only.
 - **Damage taken per design.** Shots, hits and dodges per design exist, but damage doesn't.
 - **Fleet power at the moment the battle started.** The app uses the newest earlier save instead.

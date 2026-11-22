@@ -5,7 +5,7 @@ import { adviseZones } from "./advice";
 import { compareWith, gameYears, series } from "./history";
 import { planetMetrics } from "./metrics";
 import { currentRole } from "./roles";
-import { idleLevel, isRipe, openJobsLevel, utilizationLevel } from "./signals";
+import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { suggestRoles } from "./suggest";
 import type { PlanetRecord, PlanetSnapshot } from "./types";
 
@@ -94,6 +94,7 @@ describe("planetMetrics", () => {
     expect(m.idle).toBe(450);
     expect(m.idleRobots).toBe(300);
     expect(m.housingFill).toBe(0.25);
+    expect(m.maxPops).toBe(4000);
     expect(m.ruralFree).toEqual({ district_mining: 4 });
     expect(m.freeDistricts).toBe(14);
   });
@@ -224,7 +225,7 @@ describe("adviseZones", () => {
 
 describe("signals", () => {
   it("colours fill around the growth sweet spot and open jobs by what to do", () => {
-    expect([0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(utilizationLevel)).toEqual([
+    expect([0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(fillLevel)).toEqual([
       "dim",
       "fair",
       "good",
@@ -236,17 +237,28 @@ describe("signals", () => {
     expect([0, 50, 250].map(idleLevel)).toEqual([null, "dim", "bad"]);
   });
 
+  it("fills by housing used, so pops needing half a housing don't read as overcrowded", () => {
+    // The save's case: 8,724 pops in 7,000 housing, using 2,574 of it.
+    const m = planetMetrics(
+      planet({ planetId: "1", pops: 8724, housing: 7000, housingUsed: 2574 }),
+      STRATEGIC,
+    );
+    expect(fillLevel(m.housingFill)).toBe("fair");
+    expect(m.maxPops).toBe(23725);
+  });
+
   it("finds worlds with room to build and few open jobs", () => {
     const p = planet({
       planetId: "1",
       pops: 2000,
       housing: 4000,
+      housingUsed: 2000,
       zoneSlots: [
         { district: "district_city", zone: "zone_trade", name: "T", buildings: 1, slots: 3 },
       ],
     });
     const m = planetMetrics(p, STRATEGIC);
-    expect(m.utilization).toBe(0.5);
+    expect(m.housingFill).toBe(0.5);
     expect(m.openSlots).toBe(2);
     expect(isRipe(m)).toBe(true);
   });
