@@ -15,7 +15,7 @@ import {
   ZoneIcons,
 } from "./cells";
 import { TRENDS } from "./data";
-import { DISTRICT_FAMILIES } from "./metrics";
+import { DISTRICT_FAMILIES, type OutputView } from "./metrics";
 import { outputColumns } from "./outputColumns";
 import { type Column, trendValue } from "./PlanetTable";
 import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
@@ -42,6 +42,8 @@ export interface ColumnContext {
   /** Strategic resources to give a column, in order. */
   srKeys: string[];
   plan: PlanContext;
+  /** What the Output tab shows: production, consumption or net. */
+  output: OutputView;
 }
 
 /** Cues the overview already shows as columns; the alerts column leaves them out. */
@@ -307,7 +309,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
         },
       ];
     case "output":
-      return [planet, ...outputColumns(ctx.rows, ctx.names, ctx.srKeys)];
+      return [planet, ...outputColumns(ctx.rows, ctx.names, ctx.srKeys, ctx.output)];
     case "plan":
       return [
         planet,

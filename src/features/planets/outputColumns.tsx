@@ -1,8 +1,16 @@
-// The Output tab: what each planet makes a month, one sortable column per resource, beside
-// who governs it. Sorting by a resource finds the planets a governor's bonus would help most.
+// The Output tab: what each planet makes, uses and nets a month, one sortable column per
+// resource, beside who governs it. Sorting made alloys finds the forge worlds a governor's
+// bonus would help most; net shows where a side industry runs a deficit.
 import { orderResources } from "@/domain/resources";
 import type { PlanetRow } from "./actions";
+import { type OutputView, resourceFlow } from "./metrics";
 import type { Column } from "./PlanetTable";
+
+export const OUTPUT_VIEWS: [OutputView, string, string][] = [
+  ["made", "Production", "What jobs and buildings make a month, before upkeep"],
+  ["used", "Consumption", "Upkeep a month: what the planet's jobs, buildings and pops use"],
+  ["net", "Net", "Production minus consumption. Red: the planet uses more than it makes"],
+];
 
 const amount = (n: number) => (Math.abs(n) >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1));
 
@@ -30,11 +38,16 @@ export function GovernorCell({ row }: { row: PlanetRow }) {
   );
 }
 
-/** Resources any planet makes, in the app's order (strategic ones after the basics). */
-export function producedResources(rows: PlanetRow[], strategic: readonly string[]): string[] {
+/** Resources any planet has a flow of in this view, in the app's order (strategic ones last). */
+export function producedResources(
+  rows: PlanetRow[],
+  strategic: readonly string[],
+  view: OutputView = "made",
+): string[] {
   const keys = new Set<string>();
   for (const r of rows)
-    for (const [k, v] of Object.entries(r.p.produces)) if (Math.abs(v) >= 0.05) keys.add(k);
+    for (const k of new Set([...Object.keys(r.p.produces), ...Object.keys(r.p.net)]))
+      if (Math.abs(resourceFlow(r.p, k, view)) >= 0.05) keys.add(k);
   return orderResources(keys, strategic);
 }
 
@@ -42,6 +55,7 @@ export function outputColumns(
   rows: PlanetRow[],
   names: Record<string, string>,
   strategic: readonly string[],
+  view: OutputView,
 ): Column[] {
   const governor: Column = {
     key: "governor",
@@ -51,24 +65,30 @@ export function outputColumns(
     render: (r) => <GovernorCell row={r} />,
     sort: (r) => r.p.governor ?? "",
   };
-  const resources = producedResources(rows, strategic).map(
-    (key): Column => ({
+  const [, viewLabel, viewTitle] = OUTPUT_VIEWS.find(([v]) => v === view) ?? ["made", "", ""];
+  const resources = producedResources(rows, strategic, view).map((key): Column => {
+    const name = names[key] ?? key;
+    return {
       key: `out:${key}`,
-      label: names[key] ?? key,
+      label: name,
       icon: `res:${key}`,
       iconOnly: true,
-      title: `${names[key] ?? key} made a month (gross). Hover a value for the net after upkeep.`,
+      title: `${name}: ${viewLabel.toLowerCase()}. ${viewTitle}. Hover a value for all three.`,
       className: "n",
       render: (r) => {
-        const v = r.p.produces[key] ?? 0;
+        const v = resourceFlow(r.p, key, view);
         if (Math.abs(v) < 0.05) return null;
-        const net = r.p.net[key];
+        const tip = OUTPUT_VIEWS.map(
+          ([w, label]) => `${label} ${amount(resourceFlow(r.p, key, w))}`,
+        ).join(" · ");
         return (
-          <span title={net === undefined ? undefined : `Net ${amount(net)}`}>{amount(v)}</span>
+          <span title={tip} className={view === "net" && v < 0 ? "bad" : undefined}>
+            {amount(v)}
+          </span>
         );
       },
-      sort: (r) => r.p.produces[key] ?? 0,
-    }),
-  );
+      sort: (r) => resourceFlow(r.p, key, view),
+    };
+  });
   return [governor, ...resources];
 }

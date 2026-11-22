@@ -3,7 +3,7 @@ import type { ZoneInfo } from "@/gamedata/zones";
 import { planetActions } from "./actions";
 import { adviseZones } from "./advice";
 import { compareWith, gameYears, series } from "./history";
-import { planetMetrics } from "./metrics";
+import { planetMetrics, resourceFlow } from "./metrics";
 import { currentRole } from "./roles";
 import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { suggestRoles } from "./suggest";
@@ -261,6 +261,22 @@ describe("signals", () => {
     expect(m.housingFill).toBe(0.5);
     expect(m.openSlots).toBe(2);
     expect(isRipe(m)).toBe(true);
+  });
+});
+
+describe("resourceFlow", () => {
+  it("reads production, consumption (production minus net) and net", () => {
+    const p = planet({
+      planetId: "1",
+      produces: { energy: 40, unity: 100 },
+      net: { energy: -60, unity: 100, consumer_goods: -25 },
+    });
+    expect(["made", "used", "net"].map((v) => resourceFlow(p, "energy", v as never))).toEqual([
+      40, 100, -60,
+    ]);
+    expect(resourceFlow(p, "unity", "used")).toBe(0);
+    expect(resourceFlow(p, "consumer_goods", "used")).toBe(25);
+    expect(resourceFlow(p, "alloys", "net")).toBe(0);
   });
 });
 

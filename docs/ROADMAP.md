@@ -33,6 +33,7 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Planet page: output as surplus / deficit icons; chart labels inside their cards                                                          | `PlanetDetail.tsx`                          |
 | Strategic resources repeated on the Plan tab, so planning doesn't mean switching tabs                                                    | Plan tab                                    |
 | Output per planet, one sortable column per resource, beside its governor (to find where a governor's bonus helps most)                   | Output tab, `outputColumns.tsx`             |
+| Output as production, consumption or net per resource (a planet that makes some energy but uses more shows its deficit)                  | Output tab, `resourceFlow` in `metrics.ts`  |
 | Match leaders to planets: each leader's traits against what each planet makes, with the current governor's value and the best pick       | Governors tool, `src/features/governors/`   |
 | Weigh resources by the player's tiers (S alloys, A unity, B energy/minerals/CG/trade/strategic, C food), editable                        | `tiers.ts`, tier row                        |
 | Sector governors: their sector bonus on the sector's ungoverned planets counts toward the capital's pick                                 | `score.ts`                                  |

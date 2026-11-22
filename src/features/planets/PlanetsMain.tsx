@@ -8,6 +8,8 @@ import { RoleIcon } from "./cells";
 import { type ColumnContext, type PlanetTab, TABS, tabColumns } from "./columns";
 import { type PlanetData, useActions } from "./data";
 import { COMPARE_MODES, type CompareMode, compareWith } from "./history";
+import type { OutputView } from "./metrics";
+import { OUTPUT_VIEWS } from "./outputColumns";
 import { GROUP_MODES, type GroupMode, PlanetTable, TrendContext } from "./PlanetTable";
 import { planetPath } from "./path";
 import { currentRole, RESEARCH_FIELDS, ROLES } from "./roles";
@@ -136,6 +138,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
   const [tab, setTab] = useStoredState<PlanetTab>("planetTab", "overview");
   const [groupMode, setGroupMode] = useStoredState<GroupMode>("planetGroup", "none");
   const [compareMode, setCompareMode] = useStoredState<CompareMode>("planetCompare", "1y");
+  const [output, setOutput] = useStoredState<OutputView>("planetOutput", "made");
   const actions = useActions(rows);
   const byPlanet = useMemo(() => {
     const m = new Map<string, PlanetAction[]>();
@@ -154,7 +157,16 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
   if (!current) return null;
   const compare = compareWith(snaps, current, compareMode);
   const open = (planetId: string) => go(planetPath(planetId));
-  const ctx: ColumnContext = { playthroughId, rows, open, names, actions: byPlanet, srKeys, plan };
+  const ctx: ColumnContext = {
+    playthroughId,
+    rows,
+    open,
+    names,
+    actions: byPlanet,
+    srKeys,
+    plan,
+    output,
+  };
   const sum = (f: (r: PlanetRow) => number) => rows.reduce((n, r) => n + f(r), 0);
   const before = compare?.planets.reduce((n, p) => n + p.pops, 0);
   const pops = sum((r) => r.p.pops);
@@ -206,6 +218,23 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
             </button>
           ))}
         </div>
+        {tab === "output" && (
+          <div className="modes" role="radiogroup" aria-label="Output view">
+            {OUTPUT_VIEWS.map(([v, label, title]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={output === v}
+                title={title}
+                className={output === v ? "on" : ""}
+                onClick={() => setOutput(v)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <label className="quiet-label">
           Group
           <select

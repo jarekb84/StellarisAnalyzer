@@ -15,8 +15,10 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   robot / machine pops, main species.
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
   other districts, zones in place, strategic resources, other deposit bonuses.
-- **Output:** what each planet makes a month, one sortable column per resource (hover for net),
-  beside its governor: sort by alloys to find the forge worlds a governor's bonus would help.
+- **Output:** each planet's monthly **production**, **consumption** (upkeep) or **net**, one sortable
+  column per resource (hover a value for all three), beside its governor: sort production by alloys
+  to find the forge worlds a governor's bonus would help, or net by energy to find side industries
+  running a deficit.
 - **Plan:** set what each world should become (and notes), next to the roles it suits and **which
   zone to put in each district's specialization slots**. Advice comes from what the planet has, not
   what's built: size, district room, and strategic deposits. A deposit lets one rural district

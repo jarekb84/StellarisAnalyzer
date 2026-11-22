@@ -148,3 +148,15 @@ export function districtCap(p: PlanetRecord, family: RegExp): { cap: number; bui
   }
   return { cap, built };
 }
+
+/** How the Output tab reads a resource: made (gross), used (upkeep), or net of the two. */
+export type OutputView = "made" | "used" | "net";
+
+/** A resource's monthly flow. The save keeps gross output and net; upkeep is their difference. */
+export function resourceFlow(p: PlanetRecord, key: string, view: OutputView): number {
+  const made = p.produces[key] ?? 0;
+  const net = p.net[key] ?? made;
+  if (view === "made") return made;
+  if (view === "net") return net;
+  return Math.max(0, made - net);
+}
