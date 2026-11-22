@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "playwright test",
-    "check": "node tools/check-size.mjs && npm run typecheck && npm run lint && npm run test"
+    "check": "node tools/check-size.mjs && npm run typecheck && npm run lint && npm run dead && npm run test",
+    "dead": "knip --no-progress"
   },
   "dependencies": {
     "dexie": "^4.4.6",
@@ -25,12 +26,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.64.1",
     "@types/node": "^22.20.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "fake-indexeddb": "^6.2.5",
+    "knip": "^6.42.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.1"

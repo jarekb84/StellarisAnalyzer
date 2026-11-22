@@ -6,9 +6,9 @@
 import type { Level } from "@/features/planets/signals";
 
 /** A better pick worth swapping for: tinted. */
-export const SWAP_GAIN = 20;
+const SWAP_GAIN = 20;
 /** A smaller improvement: coloured text only. */
-export const SMALL_GAIN = 5;
+const SMALL_GAIN = 5;
 /**
  * The reshuffle keeps a governor where they are unless moving gains more than this, so
  * near-ties don't shuffle everyone around.

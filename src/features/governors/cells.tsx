@@ -7,7 +7,7 @@ import type { Score } from "./score";
 import type { Weigh } from "./tiers";
 import type { LeaderRecord } from "./types";
 
-export const amount = (n: number) =>
+const amount = (n: number) =>
   Math.abs(n) >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, "");
 const signed = (n: number) => (n > 0 ? `+${amount(n)}` : amount(n));
 const pct = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 1000) / 10}%`;

@@ -6,12 +6,12 @@
 import type { PlanetMetrics } from "./metrics";
 
 /** Fewer open jobs than this, and the planet needs the next building or zone. */
-export const LOW_OPEN_JOBS = 200;
+const LOW_OPEN_JOBS = 200;
 /** More open jobs than this: hold off building; more than GLUT: far too many. */
-export const MANY_OPEN_JOBS = 600;
-export const GLUT_OPEN_JOBS = 1000;
+const MANY_OPEN_JOBS = 600;
+const GLUT_OPEN_JOBS = 1000;
 /** Idle pops worth acting on (build, or resettle). */
-export const IDLE_ALERT = 200;
+const IDLE_ALERT = 200;
 
 /** good/fair/act/bad tint the cell; warn/over/dim only colour the text. */
 export type Level = "good" | "fair" | "act" | "warn" | "over" | "bad" | "dim";

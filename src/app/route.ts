@@ -9,7 +9,7 @@ export interface Route {
   path: string;
 }
 
-export function parseHash(hash: string): Route {
+function parseHash(hash: string): Route {
   const h = hash.replace(/^#/, "");
   // Links from before the app had several tools.
   if (h.startsWith("battle=") || h.startsWith("group=")) return { feature: "battles", path: h };
@@ -19,7 +19,7 @@ export function parseHash(hash: string): Route {
     : { feature: h.slice(0, slash), path: h.slice(slash + 1) };
 }
 
-export function toHash(r: Route): string {
+function toHash(r: Route): string {
   return r.path ? `#${r.feature}/${r.path}` : `#${r.feature}`;
 }
 

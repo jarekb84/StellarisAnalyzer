@@ -31,7 +31,7 @@ const UNPLACED: Record<Side, Record<"fleet" | "design", [string, string]>> = {
   },
 };
 
-export function FleetName({ fleet, side }: { fleet: FleetRecord; side: Side }) {
+function FleetName({ fleet, side }: { fleet: FleetRecord; side: Side }) {
   const admiral = fleet.leader
     ? `Admiral ${fleet.leader}${fleet.traits.length ? ` (${fleet.traits.join(", ")})` : ""}`
     : "No admiral";
@@ -43,7 +43,7 @@ export function FleetName({ fleet, side }: { fleet: FleetRecord; side: Side }) {
   );
 }
 
-export function WeaponName({ weapon, id }: { weapon: WeaponInfo | undefined; id: string }) {
+function WeaponName({ weapon, id }: { weapon: WeaponInfo | undefined; id: string }) {
   return (
     <>
       <WeaponIcon weapon={weapon} small />

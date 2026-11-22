@@ -67,7 +67,7 @@ export function bestAssignment(value: readonly (readonly number[])[]): number[] 
   return out;
 }
 
-export interface Change {
+interface Change {
   colony: PlanetRecord;
   /** Its governor now, and who the reshuffle puts there (null: nobody). */
   from: LeaderRecord | null;

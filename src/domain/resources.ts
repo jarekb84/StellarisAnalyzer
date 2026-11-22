@@ -2,7 +2,7 @@
 // research, then the rest as the save names them. Resource keys are the game's own.
 
 /** Basic, advanced and research resources in reading order; anything else follows, sorted. */
-export const RESOURCE_ORDER = [
+const RESOURCE_ORDER = [
   "alloys",
   "unity",
   "energy",

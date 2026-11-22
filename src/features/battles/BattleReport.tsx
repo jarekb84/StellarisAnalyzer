@@ -98,7 +98,7 @@ export function CombatSections({
   );
 }
 
-export function EnemyChips({ battle }: { battle: BattleRecord }) {
+function EnemyChips({ battle }: { battle: BattleRecord }) {
   return (
     <div className="chips">
       {battle.enemies.map((e) => (

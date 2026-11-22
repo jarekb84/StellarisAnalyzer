@@ -9,7 +9,7 @@ import { LAYERS, type Layer } from "./types";
 export type Show = "raw" | "col" | "all" | "eff";
 export type Colour = "eff" | "heat" | "none";
 
-export const SHOWS: [Show, string, string][] = [
+const SHOWS: [Show, string, string][] = [
   ["raw", "Damage", "Damage dealt"],
   [
     "col",
@@ -20,7 +20,7 @@ export const SHOWS: [Show, string, string][] = [
   ["eff", "Efficiency", "Damage ÷ the weapon's base damage on that layer (100%: neutral)"],
 ];
 
-export const COLOURS: [Colour, string, string][] = [
+const COLOURS: [Colour, string, string][] = [
   [
     "eff",
     "Effectiveness",

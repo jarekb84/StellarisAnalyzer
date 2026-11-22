@@ -6,10 +6,10 @@
 export type EffLevel = "great" | "good" | "poor" | "bad";
 
 /** Strong past 115% (very, from 150%); weak under 85% (very, at 50% or less). */
-export const EFF_GOOD = 1.15;
-export const EFF_GREAT = 1.5;
-export const EFF_POOR = 0.85;
-export const EFF_BAD = 0.5;
+const EFF_GOOD = 1.15;
+const EFF_GREAT = 1.5;
+const EFF_POOR = 0.85;
+const EFF_BAD = 0.5;
 
 export function effLevel(eff: number | null): EffLevel | null {
   if (eff === null) return null;

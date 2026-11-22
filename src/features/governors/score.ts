@@ -20,7 +20,7 @@ export interface Score {
 
 const NO_SCORE: Score = { value: 0, gains: [] };
 
-export const weighed = (gains: readonly Gain[], weigh: Weigh) =>
+const weighed = (gains: readonly Gain[], weigh: Weigh) =>
   gains.reduce((n, g) => n + g.amount * weigh(g.resource), 0);
 
 /** The planets a sector capital's governor reaches with sector bonuses: no governor of their own. */
@@ -48,7 +48,7 @@ export function governorScore(
   return { value: weighed(gains, weigh), gains };
 }
 
-export const GOVERNING_CLASSES = ["official", "commander", "scientist"];
+const GOVERNING_CLASSES = ["official", "commander", "scientist"];
 
 export interface CandidateOptions {
   /** Count admirals and generals too (they'd leave their fleet or army). */

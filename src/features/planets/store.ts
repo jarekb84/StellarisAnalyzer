@@ -22,7 +22,7 @@ export async function storePlanets(
   return extract.planets.length;
 }
 
-export const planId = (playthroughId: string, planetId: string) => `${playthroughId}|${planetId}`;
+const planId = (playthroughId: string, planetId: string) => `${playthroughId}|${planetId}`;
 
 export async function savePlan(
   playthroughId: string,

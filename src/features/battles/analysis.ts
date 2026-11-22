@@ -136,7 +136,7 @@ export const shotsByWeapon = (rows: ShotRow[]) =>
     () => new Shots(),
   );
 
-export function totalDamage(rows: DamageRow[]): Damage {
+function totalDamage(rows: DamageRow[]): Damage {
   const d = new Damage();
   for (const r of rows) d.add(r);
   return d;

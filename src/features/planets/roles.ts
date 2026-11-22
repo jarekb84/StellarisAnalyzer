@@ -107,7 +107,7 @@ export const ROLE_ICON: Record<RoleId, string> = {
 };
 
 /** Biggest research field this planet produces, if it produces any. */
-export function mainResearchField(p: PlanetRecord): ResearchField | null {
+function mainResearchField(p: PlanetRecord): ResearchField | null {
   let best: ResearchField | null = null;
   for (const f of RESEARCH_FIELDS) {
     const v = p.produces[`${f}_research`] ?? 0;

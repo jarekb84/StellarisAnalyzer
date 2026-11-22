@@ -7,7 +7,7 @@ import type { PlanetMetrics } from "./metrics";
 import { currentRole, isResearch, roleLabel } from "./roles";
 import type { PlanetPlan, PlanetRecord } from "./types";
 
-export type Severity = "warn" | "act" | "info";
+type Severity = "warn" | "act" | "info";
 
 export type ActionKind =
   | "idle"
@@ -50,7 +50,7 @@ export interface PlanetAction {
 /** Crime below this, enforcers may be more than the planet needs. */
 export const LOW_CRIME = 30;
 
-export const ONE_BUILDING = 100;
+const ONE_BUILDING = 100;
 
 const fmt = (n: number) => Math.round(n).toLocaleString();
 

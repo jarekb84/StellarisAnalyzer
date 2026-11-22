@@ -15,7 +15,7 @@ export const OUTPUT_VIEWS: [OutputView, string, string][] = [
 const amount = (n: number) => (Math.abs(n) >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1));
 
 /** The planet's governor; without one, the sector governor's name, dimmed. */
-export function GovernorCell({ row }: { row: PlanetRow }) {
+function GovernorCell({ row }: { row: PlanetRow }) {
   const { p } = row;
   if (p.governor)
     return (
@@ -39,7 +39,7 @@ export function GovernorCell({ row }: { row: PlanetRow }) {
 }
 
 /** Resources any planet has a flow of in this view, in the app's order (strategic ones last). */
-export function producedResources(
+function producedResources(
   rows: PlanetRow[],
   strategic: readonly string[],
   view: OutputView = "made",

@@ -168,4 +168,4 @@ export function ZoneIcons({
   );
 }
 
-export { int, one };
+export { int };

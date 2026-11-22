@@ -18,7 +18,7 @@ export const TIERS: [Tier, string][] = [
 /** Each tier counts double the one below it. */
 export const TIER_WEIGHT: Record<Tier, number> = { S: 4, A: 2, B: 1, C: 0.5, "-": 0 };
 
-export const DEFAULT_TIERS: Record<string, Tier> = {
+const DEFAULT_TIERS: Record<string, Tier> = {
   alloys: "S",
   unity: "A",
   physics_research: "A",

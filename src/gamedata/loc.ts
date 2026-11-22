@@ -11,7 +11,7 @@ export function parseLocFile(text: string, into: Map<string, string>): void {
   for (const m of text.matchAll(LOC_LINE)) into.set(m[1] as string, m[2] as string);
 }
 
-export function clean(text: string): string {
+function clean(text: string): string {
   return text.replace(COLOR, "").replace(ICON, "").replaceAll("\\n", " ").trim();
 }
 

@@ -48,7 +48,7 @@ function subFor(battles: BattleRecord[], mode: GroupMode, key: string): string {
   return [...names].join(", ");
 }
 
-export const byNewest = (a: BattleRecord, b: BattleRecord) =>
+const byNewest = (a: BattleRecord, b: BattleRecord) =>
   b.endDate.localeCompare(a.endDate) || b.startDate.localeCompare(a.startDate);
 
 /** A battle against two empires appears under both. Newest group and battle first. */

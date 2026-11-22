@@ -32,7 +32,7 @@ export interface ViewNames {
 /** How slices group at each level. */
 export type GroupKey = (level: Level, part: Part) => string;
 
-export const UNMATCHED = "?";
+const UNMATCHED = "?";
 
 /**
  * Fleets by fleet id (one fleet across merged battles is one group); designs by name and
@@ -66,7 +66,7 @@ function byWeight(a: BreakdownNode, b: BreakdownNode) {
   );
 }
 
-export function sumParts(parts: Part[]): { damage: Damage; shots: Shots } {
+function sumParts(parts: Part[]): { damage: Damage; shots: Shots } {
   const damage = new Damage();
   const shots = new Shots();
   for (const p of parts) {

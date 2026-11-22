@@ -20,7 +20,7 @@ export function usePowerBefore(battle: BattleRecord): PowerSnapshot | null {
 }
 
 /** Components at a ship's growth stage; the last stage when it isn't known (older imports). */
-export function lookupFrom(rows: DesignLoadout[]): LoadoutLookup {
+function lookupFrom(rows: DesignLoadout[]): LoadoutLookup {
   const byId = new Map(rows.map((r) => [r.designId, r]));
   return (design, stage) => {
     const l = byId.get(design);

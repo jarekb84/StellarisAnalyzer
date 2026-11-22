@@ -69,7 +69,7 @@ async function adopt(from: string, to: string, database: DebriefDb): Promise<voi
  * subfolder name. A loose file has no folder, so it joins the most recent playthrough
  * with the same empire name, or starts a loose one that the folder adopts later.
  */
-export async function resolvePlaythrough(
+async function resolvePlaythrough(
   info: SaveInfo,
   empireName: string,
   database: DebriefDb = defaultDb,

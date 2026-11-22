@@ -25,7 +25,7 @@ import {
 } from "./zones";
 
 /** Header icons used by the weapon tables, from the game's own combat stats window. */
-export const STAT_ICONS = [
+const STAT_ICONS = [
   "GFX_combat_stat_damage_hitpoints",
   "GFX_combat_stat_damage_armor",
   "GFX_combat_stat_damage_shields",
@@ -45,7 +45,7 @@ export interface GameData {
 }
 
 /** Planet stat icons, from the game's text icons. */
-export const PLANET_ICONS = [
+const PLANET_ICONS = [
   "GFX_text_pops",
   "GFX_text_job",
   "GFX_text_housing",
@@ -64,7 +64,7 @@ export interface GameDataWithIcons extends GameData {
   icons: Map<string, Rgba>;
 }
 
-export class NotGameFolderError extends Error {
+class NotGameFolderError extends Error {
   constructor() {
     super(
       "That folder doesn't look like the Stellaris install folder (no localisation/english inside). " +

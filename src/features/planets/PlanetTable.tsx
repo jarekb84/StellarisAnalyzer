@@ -41,7 +41,7 @@ export const TrendContext = createContext<TrendContextValue>({
 });
 
 /** A trend value's change since the comparison (top) and its sparkline (below), both small. */
-export function TrendMini({ row, def }: { row: PlanetRow; def: TrendDef }) {
+function TrendMini({ row, def }: { row: PlanetRow; def: TrendDef }) {
   const { snaps, compare, strategic } = useContext(TrendContext);
   const now = def.get(row.p, row.m);
   const before = compare?.planets.find((x) => x.planetId === row.p.planetId);
