@@ -1,4 +1,167 @@
-/* Battle report: section nav and headings, toolbars, tree rows, effectiveness tints. */
+/* Battle report: header and score, icons and tags, layer strips, section nav and headings,
+   toolbars, tree rows, effectiveness tints. */
+
+.battle {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+.battle h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.battle h3 {
+  font-size: 16px;
+  margin: 28px 0 8px;
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.battle h3 .sub {
+  font-weight: normal;
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: 8px;
+}
+.battle h4 {
+  margin: 10px 0 2px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.bhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.score {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.score div {
+  display: flex;
+  flex-direction: column;
+}
+.score .k {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.score .v {
+  font-size: 18px;
+  font-weight: 600;
+}
+.wicon {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.wicon.sm {
+  width: 18px;
+  height: 18px;
+  margin-right: 3px;
+}
+.wicon.blank {
+  display: inline-block;
+}
+.sicon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.tag {
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 6px;
+  background: #22313f;
+  color: var(--muted);
+}
+.t-kinetic {
+  color: #8fc1ff;
+}
+.t-energy {
+  color: #ffd36b;
+}
+.t-explosive {
+  color: #ff9a6b;
+}
+.t-point_defense,
+.t-point {
+  color: #9fe3b0;
+}
+td.dmg,
+th.dmg {
+  text-align: right;
+  white-space: nowrap;
+}
+td.share {
+  position: relative;
+  min-width: 90px;
+}
+td.share .bar {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  height: 4px;
+  margin-top: 9px;
+  background: var(--accent);
+  opacity: 0.6;
+  border-radius: 2px;
+  max-width: calc(100% - 16px);
+}
+.strip-cap {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.strip {
+  display: flex;
+  height: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 4px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: #0b1118;
+}
+.s-shields {
+  background: var(--shields);
+}
+.s-armor {
+  background: var(--armor);
+}
+.s-hitpoints {
+  background: var(--hull);
+}
+.ministrip {
+  display: flex;
+  height: 10px;
+  width: 160px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+ul.insights {
+  margin: 6px 0 4px;
+  padding-left: 20px;
+}
+ul.insights li {
+  margin: 3px 0;
+}
 
 .secnav {
   position: sticky;

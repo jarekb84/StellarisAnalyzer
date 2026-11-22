@@ -13,6 +13,7 @@ import { Sparkline } from "./Sparkline";
 import { fillLevel } from "./signals";
 import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 import type { ZoneSlotRow } from "./types";
+import "./planet-detail.css";
 
 const int = (n: number) => Math.round(n).toLocaleString();
 const short = (n: number) =>

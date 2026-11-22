@@ -1,0 +1,79 @@
+/* Panels beside and below the planet table: plan inputs, cues and the balance. */
+
+/* ---- plan inputs */
+.plan-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.plan-pick select.quiet {
+  color: var(--text);
+}
+.plan-notes {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 6px;
+  width: 100%;
+  min-width: 160px;
+}
+.planet-detail .plan-notes {
+  margin-top: 6px;
+}
+
+/* ---- below the table: cues and balance */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+}
+.split > .card {
+  margin-bottom: 14px;
+}
+.split.below {
+  margin-top: 14px;
+}
+.cues ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cues li {
+  display: grid;
+  grid-template-columns: 18px minmax(90px, 140px) 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 0 3px 8px;
+  border-left: 3px solid var(--line);
+}
+.cues li.sev-warn {
+  border-left-color: var(--bad);
+}
+.cues li.sev-act {
+  border-left-color: var(--warn);
+}
+.cues li.sev-info {
+  border-left-color: var(--accent);
+}
+.cues li .link {
+  text-align: left;
+}
+.planet-detail .cues li {
+  grid-template-columns: 18px 1fr;
+}
+.balance .mini td,
+.balance .mini th {
+  padding: 3px 8px;
+}
+.cue-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  margin-right: 6px;
+  vertical-align: middle;
+}

@@ -1,0 +1,86 @@
+/* The planet page: facts, output, trends, suggestions. */
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.good-group,
+.bad-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.bad-group {
+  color: var(--bad);
+}
+.res {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.trend-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  overflow: hidden;
+}
+.tile-value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+}
+.reasons {
+  margin: 2px 0 8px;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 18px;
+}
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.planet-detail h4,
+.card h4 {
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.mini tr.flagged td {
+  background: rgba(224, 165, 58, 0.08);
+}
+.flag-mark {
+  color: var(--warn);
+  font-size: 10px;
+}

@@ -8,6 +8,7 @@ import { FEATURES } from "./features";
 import { IconsProvider } from "./icons";
 import { useStoredState } from "./prefs";
 import { useRoute } from "./route";
+import "./shell.css";
 import { Setup } from "./Setup";
 import { Sidebar } from "./Sidebar";
 

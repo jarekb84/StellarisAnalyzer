@@ -1,4 +1,4 @@
-// Fails when a source file passes 600 lines, and lists files past 400 (time to split
+// Fails when a source or CSS file passes 600 lines, and lists files past 400 (time to split
 // by responsibility). Tests don't count. See AGENTS.md, "Keeping it easy to change".
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ function* files(dir) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) yield* files(path);
-    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)) yield path;
+    else if (/\.(ts|tsx|css)$/.test(name) && !/\.test\.tsx?$/.test(name)) yield path;
   }
 }
 
