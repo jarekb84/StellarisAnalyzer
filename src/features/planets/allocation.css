@@ -1,0 +1,154 @@
+/* The Allocation tab: donuts, their legend table, and the resource balance. Group colours are
+   the dark categorical palette (validated against --panel: lightness band, CVD and contrast);
+   a group keeps its slot whatever is measured. Text stays in text colours. */
+.alloc {
+  --s0: #3987e5;
+  --s1: #d95926;
+  --s2: #199e70;
+  --s3: #c98500;
+  --s4: #d55181;
+  --s5: #0ca30c;
+  --s6: #9085e9;
+  --s7: #e66767;
+  --so: #5b6b79;
+}
+.alloc .s0 {
+  --c: var(--s0);
+}
+.alloc .s1 {
+  --c: var(--s1);
+}
+.alloc .s2 {
+  --c: var(--s2);
+}
+.alloc .s3 {
+  --c: var(--s3);
+}
+.alloc .s4 {
+  --c: var(--s4);
+}
+.alloc .s5 {
+  --c: var(--s5);
+}
+.alloc .s6 {
+  --c: var(--s6);
+}
+.alloc .s7 {
+  --c: var(--s7);
+}
+.alloc .so {
+  --c: var(--so);
+}
+
+.alloc .modes button {
+  padding: 3px 10px;
+}
+.alloc-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+.donut {
+  margin: 0;
+  text-align: center;
+}
+.donut figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  max-width: 132px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.donut-slice {
+  fill: var(--c);
+  stroke: var(--panel-2);
+  stroke-width: 2px;
+}
+.donut-slice:hover {
+  opacity: 0.8;
+}
+.donut-ring {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 16px;
+}
+.donut-empty {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 16px;
+}
+.donut-total {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.donut-unit {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  background: var(--c);
+  vertical-align: -1px;
+}
+.alloc-legend {
+  flex: 1 1 520px;
+  font-size: 13px;
+}
+.alloc-legend td.small {
+  padding-left: 2px;
+}
+
+.balance-table {
+  width: 100%;
+  font-size: 13px;
+}
+.balance-table tbody tr {
+  cursor: pointer;
+}
+.balance-table tbody tr:hover {
+  background: var(--hover);
+}
+.balance-table tbody tr.on {
+  background: rgba(63, 193, 201, 0.1);
+}
+.balance-table td.lv-bad {
+  background: rgba(255, 107, 94, 0.11);
+}
+.balance-table .level-word {
+  font-weight: 400;
+}
+.balance-table td.bars {
+  width: 24%;
+  min-width: 140px;
+}
+/* Thin segmented bars: a 2px surface gap between parts, rounded ends. */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 2px 0;
+}
+.split-bar span {
+  flex-basis: 0;
+  min-width: 2px;
+  background: var(--c);
+}
+.split-bar span:first-child {
+  border-radius: 3px 0 0 3px;
+}
+.split-bar span:last-child {
+  border-radius: 0 3px 3px 0;
+}
+.split-bar span:only-child {
+  border-radius: 3px;
+}

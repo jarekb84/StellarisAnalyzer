@@ -41,6 +41,19 @@ export function idleLevel(n: number): Level | null {
   return n > 0 ? "dim" : null;
 }
 
+/** A monthly surplus under this share of what's spent is thin: one more consumer and it's gone. */
+const THIN_SURPLUS = 0.05;
+
+/** short: the empire loses it every month; thin: a surplus under THIN_SURPLUS of upkeep. */
+export type BalanceLevel = "short" | "thin";
+
+/** The empire's monthly balance of a resource, against what it spends of it. */
+export function balanceLevel(net: number, expenses: number): BalanceLevel | null {
+  if (net < -0.05) return "short";
+  if (expenses > 0 && net < expenses * THIN_SURPLUS) return "thin";
+  return null;
+}
+
 /** Room to build (free districts or building slots) and few open jobs: ripe for development. */
 export function isRipe(m: PlanetMetrics): boolean {
   return (m.freeDistricts > 0 || m.openSlots > 0) && m.openJobs < LOW_OPEN_JOBS;

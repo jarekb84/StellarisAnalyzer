@@ -1,0 +1,82 @@
+// A donut of one measure split by group, drawn as inline SVG: a ring of slices in the groups'
+// colours with a surface gap between them, the total in the middle, each slice's name, value
+// and share on hover. The legend table beside it carries the exact numbers.
+import type { Slice } from "./allocation";
+
+const SIZE = 132;
+const R = 58;
+const WIDTH = 16;
+
+const point = (angle: number, r: number) => {
+  const a = angle * 2 * Math.PI - Math.PI / 2;
+  return `${(SIZE / 2 + r * Math.cos(a)).toFixed(2)} ${(SIZE / 2 + r * Math.sin(a)).toFixed(2)}`;
+};
+
+/** A ring slice from `from` to `to` (fractions of the circle). */
+function arc(from: number, to: number) {
+  const outer = R;
+  const inner = R - WIDTH;
+  const large = to - from > 0.5 ? 1 : 0;
+  return [
+    `M ${point(from, outer)}`,
+    `A ${outer} ${outer} 0 ${large} 1 ${point(to, outer)}`,
+    `L ${point(to, inner)}`,
+    `A ${inner} ${inner} 0 ${large} 0 ${point(from, inner)}`,
+    "Z",
+  ].join(" ");
+}
+
+export const slotClass = (slot: number) => (slot < 0 ? "so" : `s${slot}`);
+
+export function Donut({
+  title,
+  slices,
+  total,
+  unit,
+  format,
+}: {
+  title: string;
+  slices: Slice[];
+  /** The middle's number, formatted. */
+  total: string;
+  unit: string;
+  format: (n: number) => string;
+}) {
+  let at = 0;
+  return (
+    <figure className="donut">
+      <figcaption>{title}</figcaption>
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={title}>
+        {slices.length === 0 && (
+          <circle className="donut-empty" cx={SIZE / 2} cy={SIZE / 2} r={R - WIDTH / 2} />
+        )}
+        {slices.length === 1 && (
+          <circle
+            className={`donut-ring ${slotClass(slices[0]?.slot ?? -1)}`}
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={R - WIDTH / 2}
+          >
+            <title>{`${slices[0]?.label}: ${format(slices[0]?.value ?? 0)} (100%)`}</title>
+          </circle>
+        )}
+        {slices.length > 1 &&
+          slices.map((s) => {
+            const from = at;
+            at += s.share;
+            return (
+              <path key={s.key} className={`donut-slice ${slotClass(s.slot)}`} d={arc(from, at)}>
+                <title>{`${s.label}: ${format(s.value)} (${Math.round(s.share * 100)}%)`}</title>
+              </path>
+            );
+          })}
+        <text className="donut-total" x={SIZE / 2} y={SIZE / 2 + 2} textAnchor="middle">
+          {total}
+        </text>
+        <text className="donut-unit" x={SIZE / 2} y={SIZE / 2 + 17} textAnchor="middle">
+          {unit}
+        </text>
+      </svg>
+    </figure>
+  );
+}

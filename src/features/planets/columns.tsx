@@ -24,7 +24,9 @@ import { currentRole } from "./roles";
 import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
 
-export type PlanetTab = "overview" | "population" | "land" | "output" | "plan";
+export type PlanetTab = "overview" | "population" | "land" | "output" | "plan" | "allocation";
+/** The tabs that are a planet list; Allocation is charts. */
+type ListTab = Exclude<PlanetTab, "allocation">;
 
 export const TABS: [PlanetTab, string][] = [
   ["overview", "Overview"],
@@ -32,6 +34,7 @@ export const TABS: [PlanetTab, string][] = [
   ["land", "Land & resources"],
   ["output", "Output"],
   ["plan", "Plan"],
+  ["allocation", "Allocation"],
 ];
 
 export interface ColumnContext {
@@ -86,7 +89,7 @@ function MainSpecies({ rows }: { rows: PlanetRow[] }) {
   );
 }
 
-export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
+export function tabColumns(tab: ListTab, ctx: ColumnContext): Column[] {
   const planet: Column = {
     key: "planet",
     label: "Planet",

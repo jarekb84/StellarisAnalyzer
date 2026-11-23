@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { FeatureProps } from "@/app/feature";
 import { GameIcon } from "@/app/icons";
 import { useStoredState } from "@/app/prefs";
+import { AllocationView } from "./AllocationView";
 import { ACTION_ICON, type PlanetAction, type PlanetRow } from "./actions";
 import { RoleIcon } from "./cells";
 import { type ColumnContext, type PlanetTab, TABS, tabColumns } from "./columns";
@@ -236,47 +237,60 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
             ))}
           </div>
         )}
-        <label className="quiet-label">
-          Group
-          <select
-            className="quiet"
-            value={groupMode}
-            onChange={(e) => setGroupMode(e.target.value as GroupMode)}
-          >
-            {GROUP_MODES.map(([m, label]) => (
-              <option key={m} value={m}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label
-          className="quiet-label"
-          title={
-            compare
-              ? `Changes are measured against ${compare.gameDate}. ${snaps.length} imports since ${snaps[0]?.gameDate}.`
-              : "Import more saves over time to see trends."
-          }
-        >
-          Change vs
-          <select
-            className="quiet"
-            value={compareMode}
-            onChange={(e) => setCompareMode(e.target.value as CompareMode)}
-          >
-            {COMPARE_MODES.map(([m, label]) => (
-              <option key={m} value={m}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {compare && <span className="muted">{compare.gameDate}</span>}
-        </label>
+        {tab !== "allocation" && (
+          <>
+            <label className="quiet-label">
+              Group
+              <select
+                className="quiet"
+                value={groupMode}
+                onChange={(e) => setGroupMode(e.target.value as GroupMode)}
+              >
+                {GROUP_MODES.map(([m, label]) => (
+                  <option key={m} value={m}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              className="quiet-label"
+              title={
+                compare
+                  ? `Changes are measured against ${compare.gameDate}. ${snaps.length} imports since ${snaps[0]?.gameDate}.`
+                  : "Import more saves over time to see trends."
+              }
+            >
+              Change vs
+              <select
+                className="quiet"
+                value={compareMode}
+                onChange={(e) => setCompareMode(e.target.value as CompareMode)}
+              >
+                {COMPARE_MODES.map(([m, label]) => (
+                  <option key={m} value={m}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {compare && <span className="muted">{compare.gameDate}</span>}
+            </label>
+          </>
+        )}
       </div>
 
-      <TrendContext.Provider value={{ snaps, compare, strategic }}>
-        <PlanetTable rows={rows} columns={tabColumns(tab, ctx)} groupMode={groupMode} />
-      </TrendContext.Provider>
+      {tab === "allocation" ? (
+        <AllocationView
+          rows={rows}
+          names={names}
+          strategic={current.strategic}
+          budget={current.budget}
+        />
+      ) : (
+        <TrendContext.Provider value={{ snaps, compare, strategic }}>
+          <PlanetTable rows={rows} columns={tabColumns(tab, ctx)} groupMode={groupMode} />
+        </TrendContext.Provider>
+      )}
 
       <div className="split below">
         <ActionsPanel actions={actions} open={open} />
