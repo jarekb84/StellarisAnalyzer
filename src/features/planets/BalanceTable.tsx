@@ -1,6 +1,7 @@
 // The Allocation tab's resource table: per resource, the empire's monthly balance beside what
 // the planets make and use, and which groups do it.
 import { GameIcon } from "@/app/icons";
+import { SortButton, type SortValue, sortRows, useSort } from "@/app/sort";
 import type { EmpireFlow, ResourceLine, Slice } from "./allocation";
 import { amount, pct, signed } from "./allocFormat";
 import { slotClass } from "./Donut";
@@ -54,24 +55,37 @@ export function BalanceTable({
   selected: string;
   select: (key: string) => void;
 }) {
+  // No column picked: the game's resource order.
+  const [sort, toggle] = useSort();
+  const by: Record<string, (l: ResourceLine) => SortValue> = {
+    name: (l) => names[l.key] ?? l.key,
+    net: (l) => l.empire?.net ?? 0,
+    made: (l) => l.made,
+    used: (l) => l.used,
+  };
+  const head = (key: string, label: string, desc = true) => (
+    <SortButton sort={sort} col={key} onSort={() => toggle(key, desc)}>
+      {label}
+    </SortButton>
+  );
   return (
     <table className="mini balance-table">
       <thead>
         <tr>
-          <th>Resource</th>
+          <th>{head("name", "Resource", false)}</th>
           <th
             className="n"
             title="The empire's change a month, as the top bar shows: this month's budget over planets, ships, starbases, edicts, deposits in space and market trades. Short: it falls every month. Thin: the surplus is under 5% of what's spent. Hover for the biggest parts."
           >
-            Empire / month
+            {head("net", "Empire / month")}
           </th>
           <th
             className="n"
             title="What planets make and use a month, by each colony's own tally (the game updates it monthly, so it can trail the budget)"
           >
-            Planets make
+            {head("made", "Planets make")}
           </th>
-          <th className="n">Planets use</th>
+          <th className="n">{head("used", "Planets use")}</th>
           <th title="Which groups make it. Both bars share a scale, so the longer one is the larger amount. Hover a part for the group.">
             Made by
           </th>
@@ -81,7 +95,7 @@ export function BalanceTable({
         </tr>
       </thead>
       <tbody>
-        {lines.map((l) => {
+        {sortRows(lines, sort ? by[sort.key] : undefined, sort).map((l) => {
           const name = names[l.key] ?? l.key;
           const top = Math.max(l.made, l.used) || 1;
           return (

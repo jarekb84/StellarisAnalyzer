@@ -47,7 +47,7 @@ export function colourSlots(groups: readonly PlanetGroup[]): Map<string, number>
   return new Map(ranked.map(({ g }, i) => [g.key, i < COLOUR_SLOTS ? i : OTHER]));
 }
 
-/** One measure split by group, in slot order, the folded groups last as one "Other" slice. */
+/** One measure split by group, in the groups' order, the folded groups last as one "Other" slice. */
 export function slices(
   groups: readonly PlanetGroup[],
   slots: ReadonlyMap<string, number>,
@@ -64,7 +64,6 @@ export function slices(
       if (value > 0) otherGroups++;
     } else if (value > 0) own.push({ key: g.key, label: g.label, value, share: 0, slot });
   }
-  own.sort((a, b) => a.slot - b.slot);
   if (other > 0)
     own.push({
       key: "other",

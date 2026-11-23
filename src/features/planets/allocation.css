@@ -43,25 +43,43 @@
 .alloc .modes button {
   padding: 3px 10px;
 }
+/* Donuts two by two on the left, as big as their cells; the legend fills the rest. */
 .alloc-charts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(340px, 500px) minmax(0, 1fr);
+  gap: 16px 28px;
+  align-items: start;
   margin-bottom: 18px;
+}
+@media (max-width: 1100px) {
+  .alloc-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.donuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
 }
 .donut {
   margin: 0;
   text-align: center;
+  min-width: 0;
 }
 .donut figcaption {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
-  margin-bottom: 2px;
-  max-width: 132px;
+  margin-bottom: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.donut-svg {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  margin: 0 auto;
 }
 .donut-slice {
   fill: var(--c);
@@ -74,21 +92,21 @@
 .donut-ring {
   fill: none;
   stroke: var(--c);
-  stroke-width: 16px;
+  stroke-width: 38px;
 }
 .donut-empty {
   fill: none;
   stroke: var(--line);
-  stroke-width: 16px;
+  stroke-width: 38px;
 }
 .donut-total {
   fill: var(--text);
-  font-size: 16px;
+  font-size: 26px;
   font-weight: 600;
 }
 .donut-unit {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .swatch {
@@ -101,11 +119,19 @@
   vertical-align: -1px;
 }
 .alloc-legend {
-  flex: 1 1 520px;
   font-size: 13px;
 }
-.alloc-legend td.small {
-  padding-left: 2px;
+/* A value and its share read as one: the value hugs the share, the share hugs the value. */
+.alloc-legend th.pair {
+  text-align: center;
+}
+.alloc-legend td.pv {
+  padding-right: 3px;
+}
+.alloc-legend td.ps {
+  padding-left: 3px;
+  text-align: left;
+  min-width: 3.2em;
 }
 
 .balance-table {

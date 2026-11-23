@@ -1,11 +1,12 @@
 // A donut of one measure split by group, drawn as inline SVG: a ring of slices in the groups'
 // colours with a surface gap between them, the total in the middle, each slice's name, value
-// and share on hover. The legend table beside it carries the exact numbers.
+// and share on hover. It scales to its grid cell (the viewBox is in fixed units); the legend
+// table beside it carries the exact numbers.
 import type { Slice } from "./allocation";
 
-const SIZE = 132;
-const R = 58;
-const WIDTH = 16;
+const SIZE = 200;
+const R = 98;
+const WIDTH = 38;
 
 const point = (angle: number, r: number) => {
   const a = angle * 2 * Math.PI - Math.PI / 2;
@@ -46,7 +47,7 @@ export function Donut({
   return (
     <figure className="donut">
       <figcaption>{title}</figcaption>
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={title}>
+      <svg className="donut-svg" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={title}>
         {slices.length === 0 && (
           <circle className="donut-empty" cx={SIZE / 2} cy={SIZE / 2} r={R - WIDTH / 2} />
         )}
@@ -70,10 +71,10 @@ export function Donut({
               </path>
             );
           })}
-        <text className="donut-total" x={SIZE / 2} y={SIZE / 2 + 2} textAnchor="middle">
+        <text className="donut-total" x={SIZE / 2} y={SIZE / 2 + 4} textAnchor="middle">
           {total}
         </text>
-        <text className="donut-unit" x={SIZE / 2} y={SIZE / 2 + 17} textAnchor="middle">
+        <text className="donut-unit" x={SIZE / 2} y={SIZE / 2 + 26} textAnchor="middle">
           {unit}
         </text>
       </svg>

@@ -29,13 +29,13 @@ const groups = groupRows(rows, "designation");
 const slots = colourSlots(groups);
 
 describe("slices", () => {
-  it("splits a measure by group, colour following the group (most pops first)", () => {
+  it("splits a measure by group in the groups' order, colour following the group", () => {
     expect(slots.get("col_factory")).toBe(0);
     expect(slots.get("col_farming")).toBe(1);
     const planets = slices(groups, slots, () => 1);
     expect(planets.map((s) => [s.label, s.value, Math.round(s.share * 100)])).toEqual([
-      ["Factory World", 1, 33],
       ["Agri-World", 2, 67],
+      ["Factory World", 1, 33],
     ]);
     // Food: only the farms make it, so the factory has no slice, and the farms keep their colour.
     const food = slices(groups, slots, (r) => r.p.produces.food ?? 0);
@@ -105,8 +105,8 @@ describe("resourceLines", () => {
     expect(minerals?.level).toBe("short");
     expect(minerals?.used).toBe(410);
     expect(minerals?.usedBy.map((s) => [s.label, s.value])).toEqual([
-      ["Factory World", 400],
       ["Agri-World", 10],
+      ["Factory World", 400],
     ]);
     // Food: a surplus of 10 on 790 spent is thin.
     expect(lines.find((l) => l.key === "food")?.level).toBe("thin");

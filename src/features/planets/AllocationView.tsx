@@ -3,9 +3,10 @@
 // table gives the numbers; below, every resource's monthly balance for the whole empire beside
 // which groups make and use it, so a shortfall and what feeds it read on one line.
 import { useStoredState } from "@/app/prefs";
-import { AllocLegend, type Measure } from "./AllocLegend";
+import { sortRows, useSort } from "@/app/sort";
+import { AllocLegend, legendSortValue, type Measure } from "./AllocLegend";
 import type { PlanetRow } from "./actions";
-import { COLOUR_SLOTS, colourSlots, OTHER, resourceLines, slices } from "./allocation";
+import { colourSlots, resourceLines, slices } from "./allocation";
 import { amount, int } from "./allocFormat";
 import { BalanceTable } from "./BalanceTable";
 import { Donut } from "./Donut";
@@ -46,18 +47,15 @@ export function AllocationView({
   const made = (r: PlanetRow) => resourceFlow(r.p, res, "made");
   const used = (r: PlanetRow) => resourceFlow(r.p, res, "used");
   const measures: Measure[] = [
-    ["Planets", () => 1, "planets", int],
-    ["Pops", (r) => r.p.pops, "pops", int],
-    [`${resName} made`, made, "a month", amount],
-    [`${resName} used`, used, "a month", amount],
+    { key: "planets", title: "Planets", value: () => 1, unit: "planets", format: int },
+    { key: "pops", title: "Pops", value: (r) => r.p.pops, unit: "pops", format: int },
+    { key: "made", title: `${resName} made`, value: made, unit: "a month", format: amount },
+    { key: "used", title: `${resName} used`, value: used, unit: "a month", format: amount },
   ];
-  const slotOf = (key: string) => {
-    const s = slots.get(key) ?? OTHER;
-    return s === OTHER ? COLOUR_SLOTS : s;
-  };
-  // The legend in colour order, then the groups folded into Other.
-  const ordered = [...groups].sort((a, b) => slotOf(a.key) - slotOf(b.key));
-  const totals = measures.map(([, f]) => sumOf(rows, f));
+  const [legendSort, sortLegend] = useSort({ key: "name", desc: false });
+  // The legend's order is the donuts' order too, so a group sits in the same place in each.
+  const ordered = sortRows(groups, legendSortValue(measures, legendSort?.key ?? ""), legendSort);
+  const totals = measures.map((m) => sumOf(rows, m.value));
 
   return (
     <div className="alloc">
@@ -90,22 +88,26 @@ export function AllocationView({
       </div>
 
       <div className="alloc-charts">
-        {measures.map(([title, f, unit, format], i) => (
-          <Donut
-            key={title}
-            title={title}
-            slices={slices(groups, slots, f)}
-            total={format(totals[i] ?? 0)}
-            unit={unit}
-            format={format}
-          />
-        ))}
+        <div className="donuts">
+          {measures.map((m, i) => (
+            <Donut
+              key={m.key}
+              title={m.title}
+              slices={slices(ordered, slots, m.value)}
+              total={m.format(totals[i] ?? 0)}
+              unit={m.unit}
+              format={m.format}
+            />
+          ))}
+        </div>
         <AllocLegend
           groups={ordered}
           slots={slots}
           measures={measures}
           totals={totals}
           heading={GROUPS.find(([m]) => m === mode)?.[1] ?? ""}
+          sort={legendSort}
+          onSort={sortLegend}
         />
       </div>
 
