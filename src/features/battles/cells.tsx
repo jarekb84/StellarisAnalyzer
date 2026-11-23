@@ -67,8 +67,8 @@ export function DmgCell({
 }) {
   const Tag = strong ? "th" : "td";
   const dealt = layer ? d.dealt[layer] : d.total;
-  if (dealt < 1) return <Tag className="dmg" />;
-  if (known === "hidden") return <Tag className="dmg" title={HIDDEN_TIP} />;
+  if (dealt < 1) return <Tag className="n dmg" />;
+  if (known === "hidden") return <Tag className="n dmg" title={HIDDEN_TIP} />;
   const eff = d.efficiency(layer ?? undefined);
   const col = layer ? scale.col[layer] : scale.grand;
   const of = layer ? `${LAYER_LABEL[layer].toLowerCase()} damage` : "damage";
@@ -88,7 +88,7 @@ export function DmgCell({
         : opts.show === "all"
           ? pct(dealt / (scale.grand || 1))
           : pct(eff);
-  let cls = known === "estimated" ? "dmg est" : "dmg";
+  let cls = known === "estimated" ? "n dmg est" : "n dmg";
   let style: CSSProperties | undefined;
   if (opts.colour === "eff" && layer) {
     const level = effLevel(eff);

@@ -97,11 +97,6 @@
 .t-point {
   color: #9fe3b0;
 }
-td.dmg,
-th.dmg {
-  text-align: right;
-  white-space: nowrap;
-}
 td.share {
   position: relative;
   min-width: 90px;
