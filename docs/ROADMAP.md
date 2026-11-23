@@ -4,54 +4,58 @@ Every request, and where it stands. Update the row in the same commit that chang
 
 ## Done
 
-| Request                                                                                                                                  | Where                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Battle history with per-weapon debriefs, grouped by species, empire, war, system                                                         | `src/features/battles/`                     |
-| One app for several tools, renamed from Battle Debrief; battle debrief kept as a tool                                                    | `src/app/feature.ts`, `src/app/features.ts` |
-| Battle summary: ships, losses, power and damage per side, then per fleet, then per ship                                                  | Summary section, `ForcesSection.tsx`        |
-| Damage grouped by weapon (→ ships carrying it), ship (→ its weapons) or fleet (→ ships → weapons), for either side                       | Damage section, `breakdown.ts`, `parts.ts`  |
-| Defenses grouped the same way: who drew fire, dodged, and which layers soaked it, for either side                                        | Defenses section                            |
-| Cells as % of their column (a weapon's part of all hull damage), and colour by effectiveness against the layer instead of a heat map     | `cells.tsx`, `signals.ts`                   |
-| Clearer battle headings, and a sticky nav to jump between sections                                                                       | `BattleReport.tsx`, `battles.css`           |
-| Version number beside the title (1.0.0)                                                                                                  | `src/app/version.ts`, `package.json`        |
-| Hosted on Cloudflare (static assets, deployed on push)                                                                                   | `wrangler.jsonc`, README                    |
-| Our weapon opens onto the enemy classes it hit and our designs equipped with it (from loadouts, even designs not in the fight)           | `weaponTree.ts`, `designs.ts`               |
-| Damage groups only by what's recorded: our weapons by weapon; their weapons by weapon or fleet (Ship grouping removed)                   | `FireSections.tsx`                          |
-| Clearer direction: "Our weapons → their ships", "Our ships ← their fire", level names in the heading, "hit by" / "hit" on child rows     | `FireSections.tsx`                          |
-| Filters sit right above the table they change, below the damage strip and takeaways                                                      | `FireSections.tsx`                          |
-| Weapon slot size (S/M/L/X/T/G/P/H) beside each weapon                                                                                    | `labels.tsx`, `gamedata/components.ts`      |
-| Recorded numbers by default; a remembered switch fills per-fleet and per-ship numbers in from fleets and loadouts (in italics)           | `estimates.tsx`, `parts.ts` (`Sources`)     |
-| Planet list read from saves instead of a hand-kept spreadsheet                                                                           | `src/features/planets/extract.ts`           |
-| Size, designation, open districts, housing (cap), pops, utilization, available jobs, idle pops ("denizens"), growth, strategic resources | Overview tab                                |
-| Pops broken down by species, stratum and robots / machines; idle robots                                                                  | Population tab, planet page                 |
-| Snapshots kept per import; sparkline next to each value; change vs previous / ~1y / ~5y / first import                                   | `history.ts`, `PlanetTable.tsx`             |
-| Group by sector; sector capital, sector governor and planet governor flags                                                               | Group by, planet cell, planet page          |
-| A plan per planet (target role, research field) separate from the game's designation, with notes                                         | Plan tab, planet page                       |
-| Suggestions for a planet's role from size, deposits and strategic resources (motes → physics, gases → society, crystals → engineering)   | `suggest.ts`                                |
-| Research balance: planets planned / set up per field, and output share                                                                   | Balance card                                |
-| Actionable cues: build when jobs run out, resettle idle pops (and where), housing full, stability, crime, amenities                      | `actions.ts`, Cues card                     |
-| Suggestions from what a planet has, not what's built on it (size, district room, strategic deposits)                                     | `suggest.ts`                                |
-| Which zone to pick in each district's specialization slots (extraction for strategic deposits, the city zone that consumes them)         | `advice.ts`, Plan tab, planet page          |
-| Zone and building rules read from the install (inline scripts, building sets, upkeep)                                                    | `src/gamedata/zones.ts`                     |
-| Game icons for roles, resources, districts, zones and stats instead of words                                                             | `src/app/icons.tsx`                         |
-| Fill = housing used ÷ housing (pops ÷ housing read over 100% with room left), coloured around the 40–60% growth sweet spot               | `signals.ts`, Overview                      |
-| Max colony size, estimated (pops at which housing runs out)                                                                              | Population tab, `metrics.ts`                |
-| Colour only past thresholds: open jobs < 200 (build) / > 600 / > 1000, idle ≥ 200, room to build with few open jobs                      | `signals.ts`                                |
-| Value first, change and sparkline small beside it; blank instead of dashes; quiet selects                                                | `PlanetTable.tsx`, `planets.css`            |
-| Sticky header and planet column; collapsible sidebar                                                                                     | `planets.css`, `App.tsx`                    |
-| Strategic resources as fixed columns with monthly output and a dot per deposit                                                           | `cells.tsx`                                 |
-| City / generator / mining / agriculture districts as columns, other districts beside them; open building slots                           | Land & resources tab                        |
-| Crime and stability only when they need action (alerts as icons)                                                                         | Overview alerts column                      |
-| Flag enforcers where crime is low, and soldiers                                                                                          | `actions.ts`, planet page jobs              |
-| Planet page: output as surplus / deficit icons; chart labels inside their cards                                                          | `PlanetDetail.tsx`                          |
-| Strategic resources repeated on the Plan tab, so planning doesn't mean switching tabs                                                    | Plan tab                                    |
-| Output per planet, one sortable column per resource, beside its governor (to find where a governor's bonus helps most)                   | Output tab, `outputColumns.tsx`             |
-| Output as production, consumption or net per resource (a planet that makes some energy but uses more shows its deficit)                  | Output tab, `resourceFlow` in `metrics.ts`  |
-| Match leaders to planets: each leader's traits against what each planet makes, with the current governor's value and the best pick       | Governors tool, `src/features/governors/`   |
-| Weigh resources by the player's tiers (S alloys, A unity, B energy/minerals/CG/trade/strategic, C food), editable                        | `tiers.ts`, tier row                        |
-| Sector governors: their sector bonus on the sector's ungoverned planets counts toward the capital's pick                                 | `score.ts`                                  |
-| One leader suits several planets: the whole-empire assignment that adds the most (swap, move, hire)                                      | Reshuffle tab, `assign.ts`                  |
-| No trait helps: suggest the highest-level free leader                                                                                    | `picks.ts`                                  |
+| Request                                                                                                                                  | Where                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Battle history with per-weapon debriefs, grouped by species, empire, war, system                                                         | `src/features/battles/`                      |
+| One app for several tools, renamed from Battle Debrief; battle debrief kept as a tool                                                    | `src/app/feature.ts`, `src/app/features.ts`  |
+| Battle summary: ships, losses, power and damage per side, then per fleet, then per ship                                                  | Summary section, `ForcesSection.tsx`         |
+| Damage grouped by weapon (→ ships carrying it), ship (→ its weapons) or fleet (→ ships → weapons), for either side                       | Damage section, `breakdown.ts`, `parts.ts`   |
+| Defenses grouped the same way: who drew fire, dodged, and which layers soaked it, for either side                                        | Defenses section                             |
+| Cells as % of their column (a weapon's part of all hull damage), and colour by effectiveness against the layer instead of a heat map     | `cells.tsx`, `signals.ts`                    |
+| Clearer battle headings, and a sticky nav to jump between sections                                                                       | `BattleReport.tsx`, `battles.css`            |
+| Version number beside the title (1.0.0)                                                                                                  | `src/app/version.ts`, `package.json`         |
+| Hosted on Cloudflare (static assets, deployed on push)                                                                                   | `wrangler.jsonc`, README                     |
+| Our weapon opens onto the enemy classes it hit and our designs equipped with it (from loadouts, even designs not in the fight)           | `weaponTree.ts`, `designs.ts`                |
+| Damage groups only by what's recorded: our weapons by weapon; their weapons by weapon or fleet (Ship grouping removed)                   | `FireSections.tsx`                           |
+| Clearer direction: "Our weapons → their ships", "Our ships ← their fire", level names in the heading, "hit by" / "hit" on child rows     | `FireSections.tsx`                           |
+| Filters sit right above the table they change, below the damage strip and takeaways                                                      | `FireSections.tsx`                           |
+| Weapon slot size (S/M/L/X/T/G/P/H) beside each weapon                                                                                    | `labels.tsx`, `gamedata/components.ts`       |
+| Recorded numbers by default; a remembered switch fills per-fleet and per-ship numbers in from fleets and loadouts (in italics)           | `estimates.tsx`, `parts.ts` (`Sources`)      |
+| Planet list read from saves instead of a hand-kept spreadsheet                                                                           | `src/features/planets/extract.ts`            |
+| Size, designation, open districts, housing (cap), pops, utilization, available jobs, idle pops ("denizens"), growth, strategic resources | Overview tab                                 |
+| Pops broken down by species, stratum and robots / machines; idle robots                                                                  | Population tab, planet page                  |
+| Snapshots kept per import; sparkline next to each value; change vs previous / ~1y / ~5y / first import                                   | `history.ts`, `PlanetTable.tsx`              |
+| Group by sector; sector capital, sector governor and planet governor flags                                                               | Group by, planet cell, planet page           |
+| A plan per planet (target role, research field) separate from the game's designation, with notes                                         | Plan tab, planet page                        |
+| Suggestions for a planet's role from size, deposits and strategic resources (motes → physics, gases → society, crystals → engineering)   | `suggest.ts`                                 |
+| Research balance: planets planned / set up per field, and output share                                                                   | Balance card                                 |
+| Actionable cues: build when jobs run out, resettle idle pops (and where), housing full, stability, crime, amenities                      | `actions.ts`, Cues card                      |
+| Suggestions from what a planet has, not what's built on it (size, district room, strategic deposits)                                     | `suggest.ts`                                 |
+| Which zone to pick in each district's specialization slots (extraction for strategic deposits, the city zone that consumes them)         | `advice.ts`, Plan tab, planet page           |
+| Zone and building rules read from the install (inline scripts, building sets, upkeep)                                                    | `src/gamedata/zones.ts`                      |
+| Game icons for roles, resources, districts, zones and stats instead of words                                                             | `src/app/icons.tsx`                          |
+| Fill = housing used ÷ housing (pops ÷ housing read over 100% with room left), coloured around the 40–60% growth sweet spot               | `signals.ts`, Overview                       |
+| Max colony size, estimated (pops at which housing runs out)                                                                              | Population tab, `metrics.ts`                 |
+| Colour only past thresholds: open jobs < 200 (build) / > 600 / > 1000, idle ≥ 200, room to build with few open jobs                      | `signals.ts`                                 |
+| Value first, change and sparkline small beside it; blank instead of dashes; quiet selects                                                | `PlanetTable.tsx`, `planets.css`             |
+| Sticky header and planet column; collapsible sidebar                                                                                     | `planets.css`, `App.tsx`                     |
+| Strategic resources as fixed columns with monthly output and a dot per deposit                                                           | `cells.tsx`                                  |
+| City / generator / mining / agriculture districts as columns, other districts beside them; open building slots                           | Land & resources tab                         |
+| Crime and stability only when they need action (alerts as icons)                                                                         | Overview alerts column                       |
+| Flag enforcers where crime is low, and soldiers                                                                                          | `actions.ts`, planet page jobs               |
+| Planet page: output as surplus / deficit icons; chart labels inside their cards                                                          | `PlanetDetail.tsx`                           |
+| Strategic resources repeated on the Plan tab, so planning doesn't mean switching tabs                                                    | Plan tab                                     |
+| Output per planet, one sortable column per resource, beside its governor (to find where a governor's bonus helps most)                   | Output tab, `outputColumns.tsx`              |
+| Output as production, consumption or net per resource (a planet that makes some energy but uses more shows its deficit)                  | Output tab, `resourceFlow` in `metrics.ts`   |
+| Match leaders to planets: each leader's traits against what each planet makes, with the current governor's value and the best pick       | Governors tool, `src/features/governors/`    |
+| Weigh resources by the player's tiers (S alloys, A unity, B energy/minerals/CG/trade/strategic, C food), editable                        | `tiers.ts`, tier row                         |
+| Sector governors: their sector bonus on the sector's ungoverned planets counts toward the capital's pick                                 | `score.ts`                                   |
+| One leader suits several planets: the whole-empire assignment that adds the most (swap, move, hire)                                      | Reshuffle tab, `assign.ts`                   |
+| No trait helps: suggest the highest-level free leader                                                                                    | `picks.ts`                                   |
+| Group rows total their columns (output, districts built of cap, pops, jobs…), fold one by one or all at once; an All planets row         | `PlanetTable.tsx` (`summed`, `SetRow`)       |
+| How planets are allocated: donuts by designation / plan / sector of planets, pops and a resource's making and using                      | Allocation tab, `allocation.ts`, `Donut.tsx` |
+| The empire's real monthly balance per resource (the top bar's), with what's short or thin and which groups make and use it               | Allocation tab, `budget.ts`, `signals.ts`    |
+| Battle damage values line up under their Hull / Armor / Shields / Total headers                                                          | `battles/cells.tsx`                          |
 
 ## Deferred
 
@@ -70,3 +74,5 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Gestalt, hive and nomad empires' trait variants                                              | The app reads the regular empire's variant of triggered trait effects.                                                                                                                                                                                                                      |
 | A better zone overview on Land & resources                                                   | Zones show as icons for now; the player wanted to revisit what this view should answer.                                                                                                                                                                                                     |
 | Highlighting the best resettlement pairs across the whole empire                             | Cues name one destination per crowded planet; a dedicated "migration" view could pair sources and targets.                                                                                                                                                                                  |
+| What-if: designate one more world as X and see the new balances                              | The Allocation tab shows who makes and uses each resource, so a new factory world's mineral cost can be read off the factory worlds' share. A projection (average output and upkeep per world of a designation) would answer "does it open a new bottleneck?" directly.                     |
+| The empire's balance as a row on the Output tab                                              | The Output tab's All planets row is planets only; the empire's balance (ships, starbases, market) is on the Allocation tab. Could add an Empire row under All planets in the Net view.                                                                                                      |

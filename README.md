@@ -10,7 +10,12 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   Cells are coloured only when they call for a decision: fill in the 40–60% growth sweet spot,
   under 200 open jobs (build), over 600 (hold off), 200+ idle pops, room to build. Pops, growth,
   open jobs and idle pops have a small change and **sparkline** beside them, against the previous
-  import, ~1 year, ~5 years or the first one. Group by sector, designation or plan.
+  import, ~1 year, ~5 years or the first one.
+- **Groups and totals** on every tab: an **All planets** row totals each column that adds up
+  (output per resource, districts built of their cap, pops, open jobs, idle pops, room to build).
+  Group by sector, designation or plan and each group gets the same row; fold groups one by one or
+  all at once for a summary table (how much food your agri-worlds make, how many of their districts
+  are built). Sorting by a column that adds up orders the groups too.
 - **Population:** estimated max colony size (pops at which housing runs out), fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
   robot / machine pops, main species.
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
@@ -19,6 +24,12 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   column per resource (hover a value for all three), beside its governor: sort production by alloys
   to find the forge worlds a governor's bonus would help, or net by energy to find side industries
   running a deficit.
+- **Allocation:** how your planets are spent, by designation, plan or sector, for deciding what to
+  designate next. Donuts of each group's share of the planets, the pops and one resource's making
+  and using, with the numbers beside them; then every resource's **balance for the whole empire**
+  (the top bar's change a month, from the save's budget: planets, ships, starbases, edicts, market
+  trades), marked **short** or **thin**, beside which groups make it and which use it. Minerals
+  short? See which designations make them and which eat them (factories, forges) on one line.
 - **Plan:** set what each world should become (and notes), next to the roles it suits and **which
   zone to put in each district's specialization slots**. Advice comes from what the planet has, not
   what's built: size, district room, and strategic deposits. A deposit lets one rural district
