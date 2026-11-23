@@ -4,7 +4,7 @@ import { GameIcon } from "@/app/icons";
 import { SortButton, type SortValue, sortRows, useSort } from "@/app/sort";
 import type { EmpireFlow, ResourceLine, Slice } from "./allocation";
 import { amount, pct, signed } from "./allocFormat";
-import { slotClass } from "./Donut";
+import { colourStyle } from "./Donut";
 
 function empireTip(name: string, f: EmpireFlow): string {
   const parts = f.parts
@@ -22,8 +22,7 @@ function SplitBar({ list, width, name }: { list: Slice[]; width: number; name: s
       {list.map((s) => (
         <span
           key={s.key}
-          className={slotClass(s.slot)}
-          style={{ flexGrow: s.value }}
+          style={{ ...colourStyle(s.colour), flexGrow: s.value }}
           title={`${s.label}: ${amount(s.value)} ${name} (${pct(s.share)})`}
         />
       ))}

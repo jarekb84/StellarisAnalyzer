@@ -4,9 +4,9 @@
 // the donuts follow the same order.
 import { SortButton, type SortState, type SortValue } from "@/app/sort";
 import type { PlanetRow } from "./actions";
-import { OTHER } from "./allocation";
 import { pct } from "./allocFormat";
-import { slotClass } from "./Donut";
+import { colourStyle } from "./Donut";
+import { type GroupColour, type GroupColours, OTHER_COLOUR } from "./groupColours";
 import { type PlanetGroup, sumOf } from "./grouping";
 
 /** What a donut charts: a value per planet, the unit under its total, and its format. */
@@ -24,9 +24,18 @@ export function legendSortValue(measures: Measure[], key: string) {
   return (g: PlanetGroup): SortValue => (f ? sumOf(g.rows, f) : g.label);
 }
 
+/** Why a group wears its colour. */
+function swatchTitle(c: GroupColour | null | undefined, names: Record<string, string>): string {
+  if (!c) return "Folded into Other: past the palette's colours";
+  if (!c.resource) return "Makes nothing in particular, so a colour from the palette";
+  const name = names[c.resource] ?? c.resource;
+  return `In ${name}'s colour: it makes ${pct(c.share)} of the planets' ${name} with ${pct(c.popShare)} of the pops`;
+}
+
 export function AllocLegend({
   groups,
-  slots,
+  colours,
+  names,
   measures,
   totals,
   heading,
@@ -35,7 +44,8 @@ export function AllocLegend({
 }: {
   /** Already in the legend's sort order. */
   groups: readonly PlanetGroup[];
-  slots: ReadonlyMap<string, number>;
+  colours: GroupColours;
+  names: Record<string, string>;
   measures: Measure[];
   totals: number[];
   heading: string;
@@ -69,7 +79,11 @@ export function AllocLegend({
         {groups.map((g) => (
           <tr key={g.key}>
             <td>
-              <span className={`swatch ${slotClass(slots.get(g.key) ?? OTHER)}`} />
+              <span
+                className="swatch"
+                style={colourStyle(colours.get(g.key)?.colour ?? OTHER_COLOUR)}
+                title={swatchTitle(colours.get(g.key), names)}
+              />
               {g.label}
             </td>
             {measures.flatMap((m, i) => {

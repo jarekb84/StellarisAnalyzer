@@ -1,3 +1,4 @@
+import { iconColour } from "./colour";
 import { type ComponentInfo, parseComponentTemplates } from "./components";
 import { decodeDds, type Rgba } from "./dds";
 import { parseLeaderTraits, type TraitInfo } from "./leaders";
@@ -62,6 +63,8 @@ const PLANET_ICONS = [
 
 export interface GameDataWithIcons extends GameData {
   icons: Map<string, Rgba>;
+  /** Icon id → its colour (`res:minerals` → red), for charts in the game's colours. */
+  colours: Map<string, string>;
 }
 
 class NotGameFolderError extends Error {
@@ -136,12 +139,15 @@ export async function readGameData(
     if (image) icons.set(name, image);
   }
   // Resource and district icons go by file name: resources/exotic_gases.dds, districts/district_city.dds.
+  const colours = new Map<string, string>();
   for (const { key } of planets.resources) {
     const base = "gfx/interface/icons/resources/";
     for (const file of [key, `${key}_large`, `${key.replace(/^sr_/, "")}_large`]) {
       const image = await decode(`${base}${file}.dds`);
       if (image) {
         icons.set(`res:${key}`, image);
+        const colour = iconColour(image);
+        if (colour) colours.set(`res:${key}`, colour);
         break;
       }
     }
@@ -152,7 +158,7 @@ export async function readGameData(
     if (m && image) icons.set(`district:${(m[1] as string).toLowerCase()}`, image);
   }
 
-  return { version, loc, components, planets, traits, icons };
+  return { version, loc, components, planets, traits, icons, colours };
 }
 
 /** Every .txt file in a folder, in file-name order (the game's load order). */

@@ -5,15 +5,11 @@
  */
 import { orderResources } from "@/domain/resources";
 import type { PlanetRow } from "./actions";
+import { type GroupColours, OTHER_COLOUR } from "./groupColours";
 import { type PlanetGroup, sumOf } from "./grouping";
 import { resourceFlow } from "./metrics";
 import { type BalanceLevel, balanceLevel } from "./signals";
 import type { BudgetRow } from "./types";
-
-/** Groups that get their own colour (the validated categorical palette); the rest share "Other". */
-export const COLOUR_SLOTS = 8;
-/** The slot of the groups folded into Other. */
-export const OTHER = -1;
 
 export interface Slice {
   key: string;
@@ -21,36 +17,13 @@ export interface Slice {
   value: number;
   /** Of the whole, 0–1. */
   share: number;
-  /** Colour slot, or OTHER. */
-  slot: number;
-}
-
-/**
- * Each group's colour slot, set once for the grouping so a group keeps its colour whatever is
- * measured. Groups that matter most get colours: by their biggest share of the planets, the
- * pops or any resource the planets make (two generator worlds that make most of the energy
- * outrank a bigger group that makes nothing), then by pops. Past COLOUR_SLOTS, groups fold
- * into OTHER.
- */
-export function colourSlots(groups: readonly PlanetGroup[]): Map<string, number> {
-  const rows = groups.flatMap((g) => g.rows);
-  const measures: ((r: PlanetRow) => number)[] = [() => 1, (r) => r.p.pops];
-  const keys = new Set(rows.flatMap((r) => Object.keys(r.p.produces)));
-  for (const k of keys) measures.push((r) => Math.max(0, r.p.produces[k] ?? 0));
-  const totals = measures.map((f) => sumOf(rows, f));
-  const weight = (g: PlanetGroup) =>
-    Math.max(...measures.map((f, i) => sumOf(g.rows, f) / (totals[i] || 1)));
-  const pops = (g: PlanetGroup) => sumOf(g.rows, (r) => r.p.pops);
-  const ranked = groups
-    .map((g) => ({ g, w: weight(g), pops: pops(g) }))
-    .sort((a, b) => b.w - a.w || b.pops - a.pops);
-  return new Map(ranked.map(({ g }, i) => [g.key, i < COLOUR_SLOTS ? i : OTHER]));
+  colour: string;
 }
 
 /** One measure split by group, in the groups' order, the folded groups last as one "Other" slice. */
 export function slices(
   groups: readonly PlanetGroup[],
-  slots: ReadonlyMap<string, number>,
+  colours: GroupColours,
   measure: (r: PlanetRow) => number,
 ): Slice[] {
   const own: Slice[] = [];
@@ -58,11 +31,11 @@ export function slices(
   let otherGroups = 0;
   for (const g of groups) {
     const value = Math.max(0, sumOf(g.rows, measure));
-    const slot = slots.get(g.key) ?? OTHER;
-    if (slot === OTHER) {
+    const colour = colours.get(g.key)?.colour;
+    if (!colour) {
       other += value;
       if (value > 0) otherGroups++;
-    } else if (value > 0) own.push({ key: g.key, label: g.label, value, share: 0, slot });
+    } else if (value > 0) own.push({ key: g.key, label: g.label, value, share: 0, colour });
   }
   if (other > 0)
     own.push({
@@ -70,7 +43,7 @@ export function slices(
       label: `Other (${otherGroups} group${otherGroups === 1 ? "" : "s"})`,
       value: other,
       share: 0,
-      slot: OTHER,
+      colour: OTHER_COLOUR,
     });
   const total = own.reduce((n, s) => n + s.value, 0);
   for (const s of own) s.share = total ? s.value / total : 0;
@@ -138,7 +111,7 @@ const NOISE = 0.05;
  */
 export function resourceLines(
   groups: readonly PlanetGroup[],
-  slots: ReadonlyMap<string, number>,
+  colours: GroupColours,
   budget: readonly BudgetRow[] | undefined,
   strategic: readonly string[],
 ): ResourceLine[] {
@@ -158,8 +131,8 @@ export function resourceLines(
       empire,
       made: sumOf(rows, made),
       used: sumOf(rows, used),
-      madeBy: slices(groups, slots, made),
-      usedBy: slices(groups, slots, used),
+      madeBy: slices(groups, colours, made),
+      usedBy: slices(groups, colours, used),
       level: empire ? balanceLevel(empire.net, empire.expenses) : null,
     };
   });

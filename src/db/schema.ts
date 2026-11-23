@@ -25,7 +25,9 @@ export type GameDataRow =
   | { id: "loc"; entries: Map<string, string> }
   | { id: "components"; entries: Map<string, ComponentInfo> }
   | { id: "planets"; data: PlanetGameData }
-  | { id: "traits"; entries: Map<string, TraitInfo> };
+  | { id: "traits"; entries: Map<string, TraitInfo> }
+  /** Icon id (`res:minerals`) → its colour, `#rrggbb`. Missing before 1.3.0. */
+  | { id: "colours"; entries: Map<string, string> };
 
 export interface SettingRow {
   key: string;

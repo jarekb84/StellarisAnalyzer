@@ -2,6 +2,7 @@
 // colours with a surface gap between them, the total in the middle, each slice's name, value
 // and share on hover. It scales to its grid cell (the viewBox is in fixed units); the legend
 // table beside it carries the exact numbers.
+import type { CSSProperties } from "react";
 import type { Slice } from "./allocation";
 
 const SIZE = 200;
@@ -27,7 +28,8 @@ function arc(from: number, to: number) {
   ].join(" ");
 }
 
-export const slotClass = (slot: number) => (slot < 0 ? "so" : `s${slot}`);
+/** Sets `--c`, the colour a slice, bar part or swatch is drawn in. */
+export const colourStyle = (colour: string) => ({ "--c": colour }) as CSSProperties;
 
 export function Donut({
   title,
@@ -53,7 +55,8 @@ export function Donut({
         )}
         {slices.length === 1 && (
           <circle
-            className={`donut-ring ${slotClass(slices[0]?.slot ?? -1)}`}
+            className="donut-ring"
+            style={colourStyle(slices[0]?.colour ?? "")}
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={R - WIDTH / 2}
@@ -66,7 +69,12 @@ export function Donut({
             const from = at;
             at += s.share;
             return (
-              <path key={s.key} className={`donut-slice ${slotClass(s.slot)}`} d={arc(from, at)}>
+              <path
+                key={s.key}
+                className="donut-slice"
+                style={colourStyle(s.colour)}
+                d={arc(from, at)}
+              >
                 <title>{`${s.label}: ${format(s.value)} (${Math.round(s.share * 100)}%)`}</title>
               </path>
             );

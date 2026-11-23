@@ -2,14 +2,16 @@
 // show each group's share of the planets, the pops and one resource's making and using; a
 // table gives the numbers; below, every resource's monthly balance for the whole empire beside
 // which groups make and use it, so a shortfall and what feeds it read on one line.
+import { useIconColours } from "@/app/icons";
 import { useStoredState } from "@/app/prefs";
 import { sortRows, useSort } from "@/app/sort";
 import { AllocLegend, legendSortValue, type Measure } from "./AllocLegend";
 import type { PlanetRow } from "./actions";
-import { colourSlots, resourceLines, slices } from "./allocation";
+import { resourceLines, slices } from "./allocation";
 import { amount, int } from "./allocFormat";
 import { BalanceTable } from "./BalanceTable";
 import { Donut } from "./Donut";
+import { groupColours } from "./groupColours";
 import { type GroupMode, groupRows, sumOf } from "./grouping";
 import { resourceFlow } from "./metrics";
 import type { BudgetRow } from "./types";
@@ -36,8 +38,13 @@ export function AllocationView({
   const [mode, setMode] = useStoredState<AllocGroup>("planetAllocGroup", "designation");
   const [stored, setRes] = useStoredState<string>("planetAllocRes", "");
   const groups = groupRows(rows, mode);
-  const slots = colourSlots(groups);
-  const lines = resourceLines(groups, slots, budget, strategic);
+  const iconColours = useIconColours();
+  // Sectors aren't about one resource, so they keep the palette.
+  const colours = groupColours(
+    groups,
+    mode === "sector" ? null : (key) => iconColours.get(`res:${key}`),
+  );
+  const lines = resourceLines(groups, colours, budget, strategic);
   const res =
     lines.find((l) => l.key === stored)?.key ??
     lines.find((l) => l.level === "short")?.key ??
@@ -93,7 +100,7 @@ export function AllocationView({
             <Donut
               key={m.key}
               title={m.title}
-              slices={slices(ordered, slots, m.value)}
+              slices={slices(ordered, colours, m.value)}
               total={m.format(totals[i] ?? 0)}
               unit={m.unit}
               format={m.format}
@@ -102,7 +109,8 @@ export function AllocationView({
         </div>
         <AllocLegend
           groups={ordered}
-          slots={slots}
+          colours={colours}
+          names={names}
           measures={measures}
           totals={totals}
           heading={GROUPS.find(([m]) => m === mode)?.[1] ?? ""}
