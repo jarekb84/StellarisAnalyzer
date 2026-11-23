@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 // GitHub Pages serves every project of a user from one origin, so keys need a prefix
 // (the app's original name, kept so saved preferences survive the rename).
@@ -24,5 +24,20 @@ export function useStoredState<T extends string>(key: string, initial: T): [T, (
     },
     [key],
   );
+  return [value, set];
+}
+
+/** A per-viewer set of keys (folded groups). Falls back silently when storage is blocked. */
+export function useStoredSet(key: string): [ReadonlySet<string>, (v: Iterable<string>) => void] {
+  const [raw, setRaw] = useStoredState<string>(key, "[]");
+  const value = useMemo(() => {
+    try {
+      const list: unknown = JSON.parse(raw);
+      return new Set(Array.isArray(list) ? list.filter((k) => typeof k === "string") : []);
+    } catch {
+      return new Set<string>();
+    }
+  }, [raw]);
+  const set = useCallback((v: Iterable<string>) => setRaw(JSON.stringify([...v])), [setRaw]);
   return [value, set];
 }

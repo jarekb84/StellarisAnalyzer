@@ -15,9 +15,10 @@ import {
   ZoneIcons,
 } from "./cells";
 import { TRENDS } from "./data";
-import { DISTRICT_FAMILIES, type OutputView } from "./metrics";
+import { sumOf } from "./grouping";
+import { DISTRICT_FAMILIES, type DistrictFamily, type OutputView } from "./metrics";
 import { outputColumns } from "./outputColumns";
-import { type Column, trendValue } from "./PlanetTable";
+import { type Column, summed, trendValue } from "./PlanetTable";
 import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
 import { currentRole } from "./roles";
 import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
@@ -56,6 +57,34 @@ const STRATA: [string, string][] = [
 ];
 
 const blank = (n: number) => (Math.round(n) ? int(n) : null);
+const amount = (n: number) => (n < 0.05 ? null : n >= 10 ? int(n) : n.toFixed(1));
+
+/** Districts of a family across planets: built, and the cap of the planets that have one. */
+function familyTotal(rows: PlanetRow[], f: DistrictFamily) {
+  const capped = rows.filter((r) => r.m.families[f].cap !== null);
+  return {
+    built: sumOf(rows, (r) => r.m.families[f].built),
+    cap: capped.length ? sumOf(capped, (r) => r.m.families[f].cap ?? 0) : null,
+  };
+}
+
+/** The species with the most pops across some planets, its share, and how many others. */
+function MainSpecies({ rows }: { rows: PlanetRow[] }) {
+  const by = new Map<string, number>();
+  for (const r of rows)
+    for (const g of r.p.groups) by.set(g.species, (by.get(g.species) ?? 0) + g.pops);
+  const list = [...by].sort((a, b) => b[1] - a[1]);
+  const pops = sumOf(rows, (r) => r.p.pops);
+  const [top] = list;
+  if (!top || !pops) return null;
+  const tip = list.map(([s, n]) => `${s} ${int(n)}`).join("\n");
+  return (
+    <span title={tip}>
+      {top[0]} <span className="muted">{Math.round((top[1] / pops) * 100)}%</span>
+      {list.length > 1 && <span className="muted small"> +{list.length - 1}</span>}
+    </span>
+  );
+}
 
 export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
   const planet: Column = {
@@ -72,6 +101,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n strong",
     render: trendValue(TRENDS.pops),
     sort: (r) => r.p.pops,
+    ...summed((r) => r.p.pops),
     trend: TRENDS.pops,
   };
   const fill: Column = {
@@ -83,6 +113,12 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n",
     render: (r) => (r.m.housingFill === null ? null : `${Math.round(r.m.housingFill * 100)}%`),
     sort: (r) => r.m.housingFill ?? -1,
+    total: (rows) => {
+      const housing = sumOf(rows, (r) => r.p.housing);
+      return housing
+        ? `${Math.round((sumOf(rows, (r) => r.p.housingUsed) / housing) * 100)}%`
+        : null;
+    },
     level: (r) => fillLevel(r.m.housingFill),
   };
   const maxPops: Column = {
@@ -98,6 +134,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
         </span>
       ),
     sort: (r) => r.m.maxPops ?? -1,
+    ...summed((r) => r.m.maxPops ?? 0),
   };
   const growth: Column = {
     key: "growth",
@@ -114,6 +151,10 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
       </span>
     ),
     sort: (r) => r.p.growth,
+    ...summed(
+      (r) => r.p.growth,
+      (n) => (Math.round(n) ? TRENDS.growth.format(n) : null),
+    ),
     trend: TRENDS.growth,
   };
   const openJobs: Column = {
@@ -124,6 +165,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n",
     render: trendValue(TRENDS.openJobs),
     sort: (r) => r.m.openJobs,
+    ...summed((r) => r.m.openJobs),
     trend: TRENDS.openJobs,
     level: (r) => openJobsLevel(r.m.openJobs),
   };
@@ -135,6 +177,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n",
     render: trendValue(TRENDS.idle, true),
     sort: (r) => r.m.idle,
+    ...summed((r) => r.m.idle),
     trend: TRENDS.idle,
     level: (r) => idleLevel(r.m.idle),
   };
@@ -148,6 +191,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n",
     render: (r) => blank(r.m.freeDistricts),
     sort: (r) => r.m.freeDistricts,
+    ...summed((r) => r.m.freeDistricts),
     level: (r) => (r.m.freeDistricts > 0 && isRipe(r.m) ? "act" : null),
   };
   const slots: Column = {
@@ -160,6 +204,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n",
     render: (r) => blank(r.m.openSlots),
     sort: (r) => r.m.openSlots,
+    ...summed((r) => r.m.openSlots),
     level: (r) => (r.m.openSlots > 0 && isRipe(r.m) ? "act" : null),
   };
   const sr: Column[] = ctx.srKeys.map((key) => ({
@@ -171,6 +216,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
     className: "n sr-col",
     render: (r) => <SrCell row={r} sr={key} name={ctx.names[key] ?? key} />,
     sort: (r) => (r.p.produces[key] ?? 0) + (r.m.srDeposits[key] ?? 0) / 100,
+    ...summed((r) => r.p.produces[key] ?? 0, amount),
   }));
   const alerts = (skip: ActionKind[]): Column => ({
     key: "alerts",
@@ -215,6 +261,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
             className: "n",
             render: (r) => blank(r.m.openByStratum[s] ?? 0),
             sort: (r) => r.m.openByStratum[s] ?? 0,
+            ...summed((r) => r.m.openByStratum[s] ?? 0),
           }),
         ),
         idle,
@@ -224,6 +271,7 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
           className: "n",
           render: (r) => blank(r.m.idleRobots),
           sort: (r) => r.m.idleRobots,
+          ...summed((r) => r.m.idleRobots),
         },
         ...(["organic", "robot", "machine"] as const).map(
           (k): Column => ({
@@ -232,26 +280,15 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
             className: "n",
             render: (r) => blank(r.m.byKind[k] ?? 0),
             sort: (r) => r.m.byKind[k] ?? 0,
+            ...summed((r) => r.m.byKind[k] ?? 0),
           }),
         ),
         {
           key: "species",
           label: "Main species",
           className: "nowrap",
-          render: (r) => {
-            const by = new Map<string, number>();
-            for (const g of r.p.groups) by.set(g.species, (by.get(g.species) ?? 0) + g.pops);
-            const list = [...by].sort((a, b) => b[1] - a[1]);
-            const [top] = list;
-            if (!top || !r.p.pops) return null;
-            const tip = list.map(([s, n]) => `${s} ${int(n)}`).join("\n");
-            return (
-              <span title={tip}>
-                {top[0]} <span className="muted">{Math.round((top[1] / r.p.pops) * 100)}%</span>
-                {list.length > 1 && <span className="muted small"> +{list.length - 1}</span>}
-              </span>
-            );
-          },
+          render: (r) => <MainSpecies rows={[r]} />,
+          total: (rows) => <MainSpecies rows={rows} />,
         },
       ];
     case "land":
@@ -266,6 +303,8 @@ export function tabColumns(tab: PlanetTab, ctx: ColumnContext): Column[] {
             className: "n",
             render: (r) => <DistrictCount {...r.m.families[f]} />,
             sort: (r) => r.m.families[f].built,
+            sum: (r) => r.m.families[f].built,
+            total: (rows) => <DistrictCount {...familyTotal(rows, f)} />,
           }),
         ),
         {

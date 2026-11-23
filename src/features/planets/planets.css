@@ -122,10 +122,13 @@ table.mini {
   font-weight: 600;
   white-space: nowrap;
 }
-.planets thead th {
+/* The whole header sticks, so a totals row under the headings stays in view too. */
+.planets thead {
   position: sticky;
   top: 0;
   z-index: 2;
+}
+.planets thead th {
   background: var(--panel-2);
   border-bottom-color: #2a3e52;
 }
@@ -147,11 +150,6 @@ table.mini {
 }
 .planets .strong {
   font-weight: 600;
-}
-.group-row td {
-  background: var(--panel-2);
-  padding: 6px 8px 3px;
-  font-size: 13px;
 }
 .th-sort {
   border: none;

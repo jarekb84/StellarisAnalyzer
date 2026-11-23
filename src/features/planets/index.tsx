@@ -8,6 +8,7 @@ import { PlanetsMain } from "./PlanetsMain";
 import { TrendContext } from "./PlanetTable";
 import { parsePlanetPath, planetPath } from "./path";
 import "./planets.css";
+import "./groups.css";
 import "./panels.css";
 
 function Empty() {

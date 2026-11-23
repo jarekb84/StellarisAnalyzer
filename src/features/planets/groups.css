@@ -1,0 +1,39 @@
+/* Rows for a set of planets: a group (folds), and All planets in the header. Their numbers
+   are totals, so they read heavier than a planet's. */
+.group-row td {
+  background: var(--panel-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.planets thead tr.totals th {
+  color: var(--text);
+  font-size: 13px;
+  background: #16222e;
+}
+.gcell {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.gcell .caret {
+  border: none;
+  background: none;
+  padding: 0 4px 0 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.gcell .caret:hover {
+  color: var(--accent);
+}
+.glabel {
+  display: flex;
+  flex-direction: column;
+}
+.glabel .psub {
+  font-weight: 400;
+}
+.fold-all {
+  margin-left: 10px;
+  font-weight: 400;
+}

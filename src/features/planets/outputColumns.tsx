@@ -4,7 +4,7 @@
 import { orderResources } from "@/domain/resources";
 import type { PlanetRow } from "./actions";
 import { type OutputView, resourceFlow } from "./metrics";
-import type { Column } from "./PlanetTable";
+import { type Column, summed } from "./PlanetTable";
 
 export const OUTPUT_VIEWS: [OutputView, string, string][] = [
   ["made", "Production", "What jobs and buildings make a month, before upkeep"],
@@ -88,6 +88,13 @@ export function outputColumns(
         );
       },
       sort: (r) => resourceFlow(r.p, key, view),
+      ...summed(
+        (r) => resourceFlow(r.p, key, view),
+        (v) =>
+          Math.abs(v) < 0.05 ? null : (
+            <span className={view === "net" && v < 0 ? "bad" : undefined}>{amount(v)}</span>
+          ),
+      ),
     };
   });
   return [governor, ...resources];
