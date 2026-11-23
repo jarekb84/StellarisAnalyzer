@@ -2,9 +2,10 @@
 // with a totals row per group and one for all planets.
 // A trend column is two cells under one header: the value, then its change and sparkline
 // stacked small beside it, so the value stays the thing the eye lands on.
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { GameIcon } from "@/app/icons";
 import { useStoredSet } from "@/app/prefs";
+import { compareValues, SortButton, type SortValue, sortRows, useSort } from "@/app/sort";
 import type { PlanetRow } from "./actions";
 import { metricsOf, type TrendDef } from "./data";
 import { type GroupMode, groupRows, sumOf } from "./grouping";
@@ -23,7 +24,7 @@ export interface Column {
   className?: string;
   render: (row: PlanetRow) => ReactNode;
   /** Sort key; columns without one aren't sortable. */
-  sort?: (row: PlanetRow) => number | string;
+  sort?: (row: PlanetRow) => SortValue;
   /** Adds a cell with the value's change and sparkline. */
   trend?: TrendDef;
   /** Highlight for the value cell. */
@@ -166,14 +167,6 @@ function PlanetRowCells({ r, columns }: { r: PlanetRow; columns: Column[] }) {
   );
 }
 
-type Sort = { key: string; desc: boolean } | null;
-
-function compare(x: number | string, y: number | string, desc: boolean) {
-  const c =
-    typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
-  return desc ? -c : c;
-}
-
 /**
  * The planet list. Above the planets, an All planets row totals every column that adds up;
  * grouped, each group gets the same row and folds away, so folding every group leaves a
@@ -188,18 +181,16 @@ export function PlanetTable({
   columns: Column[];
   groupMode: GroupMode;
 }) {
-  const [sort, setSort] = useState<Sort>(null);
+  const [sort, toggleSort] = useSort();
   const [folded, setFolded] = useStoredSet("planetFolded");
   const sortCol = columns.find((c) => c.key === sort?.key);
-  const sorted = (list: PlanetRow[]) => {
-    const f = sortCol?.sort;
-    if (!f || !sort) return list;
-    return [...list].sort((a, b) => compare(f(a), f(b), sort.desc));
-  };
+  const sorted = (list: PlanetRow[]) => sortRows(list, sortCol?.sort, sort);
   const groups = groupRows(rows, groupMode);
   const sum = sortCol?.sum;
   if (sum && sort)
-    groups.sort((a, b) => compare(sumOf(a.rows, sum), sumOf(b.rows, sum), sort.desc));
+    groups.sort(
+      (a, b) => (sort.desc ? -1 : 1) * compareValues(sumOf(a.rows, sum), sumOf(b.rows, sum)),
+    );
   const grouped = groupMode !== "none";
   const foldKey = (key: string) => `${groupMode}:${key}`;
   const toggle = (key: string) => {
@@ -211,10 +202,6 @@ export function PlanetTable({
   const foldAll = () => {
     const others = [...folded].filter((k) => !k.startsWith(`${groupMode}:`));
     setFolded(anyOpen ? [...others, ...groups.map((g) => foldKey(g.key))] : others);
-  };
-  const onHead = (c: Column) => {
-    if (!c.sort) return;
-    setSort(sort?.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key, desc: true });
   };
 
   return (
@@ -230,10 +217,9 @@ export function PlanetTable({
                 title={c.title ?? (c.iconOnly ? c.label : undefined)}
               >
                 {c.sort ? (
-                  <button type="button" className="th-sort" onClick={() => onHead(c)}>
+                  <SortButton sort={sort} col={c.key} onSort={() => toggleSort(c.key)}>
                     <Head c={c} />
-                    {sort?.key === c.key ? (sort.desc ? " ▾" : " ▴") : ""}
-                  </button>
+                  </SortButton>
                 ) : (
                   <Head c={c} />
                 )}
