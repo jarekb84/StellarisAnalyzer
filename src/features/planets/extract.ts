@@ -355,7 +355,7 @@ export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtrac
     for (const k of [...Object.keys(p.produces), ...Object.keys(p.net)]) name(k);
     for (const d of p.deposits) for (const k of d.boosts) name(k);
   }
-  const budget = extractBudget(gs, opts.loc);
+  const budget = extractBudget(gs, opts.loc, opts.planets);
   for (const b of budget)
     for (const k of [...Object.keys(b.income), ...Object.keys(b.expenses)]) name(k);
   for (const r of opts.planets.resources) name(r.key);

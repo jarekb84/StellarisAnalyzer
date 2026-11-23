@@ -5,6 +5,7 @@
  */
 import { orderResources } from "@/domain/resources";
 import type { PlanetRow } from "./actions";
+import { type EmpireFlow, empireFlows, noFlow } from "./empireFlow";
 import { type GroupColours, OTHER_COLOUR } from "./groupColours";
 import { type PlanetGroup, sumOf } from "./grouping";
 import { resourceFlow } from "./metrics";
@@ -48,21 +49,6 @@ export function slices(
   const total = own.reduce((n, s) => n + s.value, 0);
   for (const s of own) s.share = total ? s.value / total : 0;
   return own;
-}
-
-/** A budget category's part of a resource's balance. */
-interface BudgetPart {
-  name: string;
-  amount: number;
-}
-
-/** The empire's monthly balance of one resource, from the save's budget. */
-export interface EmpireFlow {
-  income: number;
-  expenses: number;
-  net: number;
-  /** The categories that move it most, biggest first (income positive, expenses negative). */
-  parts: BudgetPart[];
 }
 
 /** A group that makes much of a resource, and its share of the planets' making of it (0–1). */
@@ -134,32 +120,6 @@ export function linked(
   };
 }
 
-/** Resource → the empire's monthly income, expenses and net, over every budget category. */
-export function empireFlows(budget: readonly BudgetRow[]): Map<string, EmpireFlow> {
-  const out = new Map<string, EmpireFlow>();
-  const flow = (res: string) => {
-    let f = out.get(res);
-    if (!f) {
-      f = { income: 0, expenses: 0, net: 0, parts: [] };
-      out.set(res, f);
-    }
-    return f;
-  };
-  for (const b of budget) {
-    for (const res of new Set([...Object.keys(b.income), ...Object.keys(b.expenses)])) {
-      const f = flow(res);
-      const inc = b.income[res] ?? 0;
-      const exp = b.expenses[res] ?? 0;
-      f.income += inc;
-      f.expenses += exp;
-      f.net += inc - exp;
-      if (inc - exp) f.parts.push({ name: b.name, amount: inc - exp });
-    }
-  }
-  for (const f of out.values()) f.parts.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
-  return out;
-}
-
 const NOISE = 0.05;
 
 /**
@@ -178,11 +138,11 @@ export function resourceLines(
   for (const r of rows)
     for (const k of [...Object.keys(r.p.produces), ...Object.keys(r.p.net)])
       if (Math.abs(r.p.net[k] ?? 0) >= NOISE || (r.p.produces[k] ?? 0) >= NOISE) keys.add(k);
-  for (const [k, f] of flows ?? []) if (f.income >= NOISE || f.expenses >= NOISE) keys.add(k);
+  for (const [k, f] of flows ?? []) if (f.produced >= NOISE || f.consumed >= NOISE) keys.add(k);
   return orderResources(keys, strategic).map((key) => {
     const made = (r: PlanetRow) => resourceFlow(r.p, key, "made");
     const used = (r: PlanetRow) => resourceFlow(r.p, key, "used");
-    const empire = flows ? (flows.get(key) ?? { income: 0, expenses: 0, net: 0, parts: [] }) : null;
+    const empire = flows ? (flows.get(key) ?? noFlow()) : null;
     return {
       key,
       empire,
@@ -191,7 +151,10 @@ export function resourceLines(
       madeBy: slices(groups, colours, made),
       usedBy: slices(groups, colours, used),
       makers: makersOf(groups, made),
-      level: empire ? balanceLevel(empire.net, empire.expenses) : null,
+      // What goes out includes what's sold on the market.
+      level: empire
+        ? balanceLevel(empire.net, empire.consumed + Math.max(0, -empire.trades))
+        : null,
     };
   });
 }

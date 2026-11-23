@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseLeaderTraits, type TraitInfo } from "./leaders";
-import { categoryChain, type JobOutput, parseEconomicCategories, parseJobOutput } from "./planets";
+import {
+  categoryChain,
+  type JobOutput,
+  parseEconomicCategories,
+  parseJobOutput,
+  tooltipLine,
+} from "./planets";
 
 function traits(text: string, vars: [string, number][] = []) {
   const out = new Map<string, TraitInfo>();
@@ -64,6 +70,33 @@ planet_miners = { parent = planet_jobs_worker generate_mult_modifiers = { produc
       "planet_jobs",
       "planets",
     ]);
+  });
+});
+
+describe("tooltip lines", () => {
+  it("counts a category under its outermost visible ancestor, as the top bar does", () => {
+    const parents = new Map<string, string>();
+    const hidden = new Set<string>();
+    parseEconomicCategories(
+      `country = { hidden = yes }
+planets = { parent = country hidden = yes }
+planet_structures = { parent = planets hidden = yes }
+planet_buildings = { parent = planet_structures }
+planet_buildings_clone_vats = { parent = planet_buildings }
+planet_jobs = { parent = planets }
+planet_technician = { parent = planet_jobs }
+planet_pops = { parent = planets }
+planet_pops_traits = { parent = planet_pops hidden = yes }
+planet_automated_jobs = { }`,
+      parents,
+      hidden,
+    );
+    const line = (c: string) => tooltipLine(c, parents, hidden);
+    expect(line("planet_buildings_clone_vats")).toBe("planet_buildings");
+    expect(line("planet_technician")).toBe("planet_jobs");
+    expect(line("planet_pops_traits")).toBe("planet_pops");
+    expect(line("planet_automated_jobs")).toBe("planet_automated_jobs");
+    expect(line("not_in_the_files")).toBe("not_in_the_files");
   });
 });
 

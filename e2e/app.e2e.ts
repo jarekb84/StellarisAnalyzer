@@ -119,6 +119,13 @@ test("load game data, import saves, read planets, a battle and a species", async
   await expect(page.locator(".alloc-legend tr.pinned")).toBeVisible();
   await page.locator(".alloc").screenshot({ path: join(SHOTS, "4f-allocation-pinned.png") });
   await page.locator(".alloc-legend tr.pinned").click();
+  // A resource opens onto the top bar tooltip's lines.
+  await page
+    .locator(".balance-table tbody tr", { hasText: "Energy Credits" })
+    .locator(".caret")
+    .click();
+  await expect(page.locator(".balance-table tr.sub").first()).toBeVisible();
+  await page.locator(".balance-table").screenshot({ path: join(SHOTS, "4g-resource-lines.png") });
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator(".advice .zone").first()).toBeVisible();
   await page.locator(".plan-pick select").first().selectOption("unity");

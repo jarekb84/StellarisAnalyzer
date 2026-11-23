@@ -41,6 +41,7 @@ function GameDataCard() {
         row?.id === "planets" &&
         !!row.data.zones &&
         !!row.data.categoryParents &&
+        !!row.data.hiddenCategories &&
         !!traits &&
         sized &&
         !!colours
@@ -140,8 +141,8 @@ function GameDataCard() {
       {loaded && !hasPlanetData && (
         <p className="notice">
           Loaded by an older version: drop the folder again to add deposits, zones, job output,
-          leader traits, weapon slot sizes and resource colours, then click <b>All new</b> to
-          re-read your saves.
+          leader traits, weapon slot sizes, resource colours and the budget's categories, then click{" "}
+          <b>All new</b> to re-read your saves.
         </p>
       )}
     </div>

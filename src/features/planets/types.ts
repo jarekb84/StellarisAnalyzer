@@ -133,6 +133,12 @@ export interface BudgetRow {
   /** Economic category key (`planet_farmers`, `ships`), or `trade:monthly_trades` for the market. */
   category: string;
   name: string;
+  /**
+   * The top bar tooltip's line it's counted under (`planet_jobs`, "Jobs"). Missing before
+   * extract version 8, and the category itself when the game data has no hidden categories.
+   */
+  line?: string;
+  lineName?: string;
   /** Resource → amount a month. Expenses are positive. */
   income: Record<string, number>;
   expenses: Record<string, number>;

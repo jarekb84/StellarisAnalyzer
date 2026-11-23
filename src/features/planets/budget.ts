@@ -5,16 +5,17 @@
  *   country[player].budget.current_month.trade_income / trade_expenses → monthly market trades
  * Income minus expenses over every category is the change a month the top bar shows. Planets
  * are only part of it: ships, starbases, edicts, armies, deposits in space and trades are the rest.
+ *
+ * Each category is also filed under the line the top bar's tooltip counts it in (Jobs,
+ * Buildings, Starbases), by the install's economic categories: see `tooltipLine`.
  */
 import { type Loc, localise } from "@/gamedata/loc";
+import { type PlanetGameData, tooltipLine } from "@/gamedata/planets";
 import type { Gamestate } from "@/parse/gamestate";
 import type { PdxNode } from "@/parse/pdx";
 import type { BudgetRow } from "./types";
 
 const round = (n: number) => Math.round(n * 100) / 100;
-
-/** The market's monthly trades have no name of their own in the game's text. */
-const MARKET = "Market trades";
 
 function amounts(node: PdxNode | undefined): Map<string, Record<string, number>> {
   const out = new Map<string, Record<string, number>>();
@@ -28,26 +29,32 @@ function amounts(node: PdxNode | undefined): Map<string, Record<string, number>>
   return out;
 }
 
-/** This month's budget by category, names resolved. Empty when the save has none. */
-export function extractBudget(gs: Gamestate, loc: Loc): BudgetRow[] {
+/**
+ * This month's budget by category, names resolved, each with its tooltip line. Empty when the
+ * save has none.
+ */
+export function extractBudget(gs: Gamestate, loc: Loc, data: PlanetGameData): BudgetRow[] {
   const player = gs.playerCountry();
   const country = player === null ? null : gs.table("country").get(player);
   const month = country?.node("budget")?.node("current_month");
   if (!month) return [];
   const rows = new Map<string, BudgetRow>();
-  const row = (category: string, name: string) => {
+  const parents = data.categoryParents ?? new Map<string, string>();
+  const hidden = data.hiddenCategories ?? new Set<string>();
+  const row = (category: string, line: string) => {
     let r = rows.get(category);
     if (!r) {
-      r = { category, name, income: {}, expenses: {} };
+      const name = localise(loc, category.replace(/^trade:/, ""));
+      r = { category, name, line, lineName: localise(loc, line), income: {}, expenses: {} };
       rows.set(category, r);
     }
     return r;
   };
-  const name = (category: string) => localise(loc, category);
-  for (const [c, by] of amounts(month.node("income"))) row(c, name(c)).income = by;
-  for (const [c, by] of amounts(month.node("expenses"))) row(c, name(c)).expenses = by;
-  for (const [c, by] of amounts(month.node("trade_income"))) row(`trade:${c}`, MARKET).income = by;
-  for (const [c, by] of amounts(month.node("trade_expenses")))
-    row(`trade:${c}`, MARKET).expenses = by;
+  const line = (category: string) => tooltipLine(category, parents, hidden);
+  for (const [c, by] of amounts(month.node("income"))) row(c, line(c)).income = by;
+  for (const [c, by] of amounts(month.node("expenses"))) row(c, line(c)).expenses = by;
+  // Market trades: one line of their own (monthly_trades, "Monthly Trades").
+  for (const [c, by] of amounts(month.node("trade_income"))) row(`trade:${c}`, c).income = by;
+  for (const [c, by] of amounts(month.node("trade_expenses"))) row(`trade:${c}`, c).expenses = by;
   return [...rows.values()];
 }

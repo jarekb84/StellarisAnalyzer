@@ -163,3 +163,36 @@
 .split-bar span:only-child {
   border-radius: 3px;
 }
+
+/* A resource's caret opens the top bar tooltip's lines beneath it. */
+.balance-table .caret,
+.balance-table .caret-space {
+  display: inline-block;
+  width: 14px;
+  flex: none;
+}
+.balance-table .caret {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.balance-table .caret:hover {
+  color: var(--accent);
+}
+.balance-table tr.sub td {
+  font-size: 12px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  color: var(--muted);
+  border-bottom-color: transparent;
+}
+.balance-table tr.sub td:first-child {
+  padding-left: 48px;
+  color: var(--text);
+}
+.balance-table tr.sub .flow-rel {
+  color: var(--muted);
+}

@@ -305,6 +305,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
           names={names}
           strategic={current.strategic}
           budget={current.budget}
+          gameDate={current.gameDate}
         />
       ) : (
         <TrendContext.Provider value={{ snaps, compare, strategic }}>

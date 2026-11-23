@@ -54,6 +54,11 @@ export interface PlanetGameData {
    * A modifier on a category reaches every job under it. Missing before governors.
    */
   categoryParents?: Map<string, string>;
+  /**
+   * Categories marked `hidden = yes` (country, planets, planet_structures, …): the game's
+   * resource tooltip skips them and names the first visible ancestor instead. Missing before 1.3.0.
+   */
+  hiddenCategories?: Set<string>;
 }
 
 export const emptyPlanetGameData = (): PlanetGameData => ({
@@ -63,6 +68,7 @@ export const emptyPlanetGameData = (): PlanetGameData => ({
   zones: new Map(),
   jobOutput: new Map(),
   categoryParents: new Map(),
+  hiddenCategories: new Set(),
 });
 
 export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";
@@ -180,10 +186,16 @@ export function parseJobOutput(
 }
 
 /** Collect `category → parent` from one common/economic_categories/*.txt file. */
-export function parseEconomicCategories(text: string, into: Map<string, string>): void {
+export function parseEconomicCategories(
+  text: string,
+  into: Map<string, string>,
+  hidden?: Set<string>,
+): void {
   for (const [key, block] of parse(text).items()) {
-    const parent = block instanceof PdxNode ? block.str("parent") : undefined;
+    if (!(block instanceof PdxNode)) continue;
+    const parent = block.str("parent");
     if (parent) into.set(key, parent);
+    if (block.str("hidden") === "yes") hidden?.add(key);
   }
 }
 
@@ -192,6 +204,21 @@ export function categoryChain(category: string, parents: ReadonlyMap<string, str
   const chain = [category];
   for (let c = parents.get(category); c && !chain.includes(c); c = parents.get(c)) chain.push(c);
   return chain;
+}
+
+/**
+ * The line of the game's resource tooltip (the top bar's Produced and Consumed) a budget
+ * category is counted under: the outermost ancestor that isn't hidden. `planet_technician` →
+ * `planet_jobs` ("Jobs"), `orbital_mining_deposits` → `stations`, `planet_pops_traits` (hidden)
+ * → `planet_pops`. A category with no visible ancestor is its own line.
+ */
+export function tooltipLine(
+  category: string,
+  parents: ReadonlyMap<string, string>,
+  hidden: ReadonlySet<string>,
+): string {
+  const visible = categoryChain(category, parents).filter((c) => !hidden.has(c));
+  return visible.at(-1) ?? category;
 }
 
 /** Every resource in common/strategic_resources (energy, alloys, volatile_motes, sr_zro, …). */

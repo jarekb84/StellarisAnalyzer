@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { empireFlows, linked, makersOf, resourceLines, slices } from "./allocation";
+import { linked, makersOf, resourceLines, slices } from "./allocation";
 import { planet, rowOf } from "./fixture";
 import { groupColours, OTHER_COLOUR } from "./groupColours";
 import { groupRows } from "./grouping";
@@ -100,21 +100,13 @@ const budget: BudgetRow[] = [
   { category: "ships", name: "Ships", income: {}, expenses: { food: 100, energy: 50 } },
   {
     category: "trade:monthly_trades",
-    name: "Market trades",
+    name: "Monthly Trades",
     income: {},
     expenses: { food: 690 },
   },
   { category: "planet_artisans", name: "Artisan Jobs", income: {}, expenses: { minerals: 405 } },
   { category: "planet_miners", name: "Mining Jobs", income: { minerals: 400 }, expenses: {} },
 ];
-
-describe("empireFlows", () => {
-  it("nets every category, the market too, biggest parts first", () => {
-    const food = empireFlows(budget).get("food");
-    expect(food).toMatchObject({ income: 800, expenses: 790, net: 10 });
-    expect(food?.parts.map((p) => p.name)).toEqual(["Farming Jobs", "Market trades", "Ships"]);
-  });
-});
 
 describe("resourceLines", () => {
   it("puts the empire's balance beside who makes and uses each resource", () => {

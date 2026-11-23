@@ -30,11 +30,13 @@ export function AllocationView({
   names,
   strategic,
   budget,
+  gameDate,
 }: {
   rows: PlanetRow[];
   names: Record<string, string>;
   strategic: readonly string[];
   budget: BudgetRow[] | undefined;
+  gameDate: string;
 }) {
   const [mode, setMode] = useStoredState<AllocGroup>("planetAllocGroup", "designation");
   const [stored, setRes] = useStoredState<string>("planetAllocRes", "");
@@ -137,9 +139,17 @@ export function AllocationView({
       </div>
 
       <h3>Resources</h3>
-      {!budget && (
+      {(!budget || budget.some((b) => !b.line)) && (
         <p className="notice">
-          The empire's balance needs a newer import: click <b>All new</b> to re-read your saves.
+          The empire's balance by the top bar's lines needs a newer import: click <b>All new</b> to
+          re-read your saves.
+        </p>
+      )}
+      {budget && gameDate.endsWith(".01") && (
+        <p className="muted small">
+          Saved on the 1st of the month, as every autosave is: the game recounts the month's budget
+          in its first days, so these can differ from the top bar. A save from later in the month
+          matches it line for line.
         </p>
       )}
       <BalanceTable

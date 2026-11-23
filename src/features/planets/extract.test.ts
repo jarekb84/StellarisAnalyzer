@@ -105,5 +105,10 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     expect(ships?.expenses.energy).toBeGreaterThan(0);
     expect(budget.find((b) => b.category === "planet_farmers")?.income.food).toBeGreaterThan(0);
     expect(budget.every((b) => !/^[a-z_]+$/.test(b.name) || b.name === b.category)).toBe(true);
+    // Filed under the top bar tooltip's lines: jobs under Jobs, market trades on their own.
+    expect(budget.find((b) => b.category === "planet_farmers")?.lineName).toBe("Jobs");
+    expect(budget.find((b) => b.category === "trade:monthly_trades")?.lineName).toBe(
+      "Monthly Trades",
+    );
   });
 });
