@@ -101,19 +101,24 @@ test("load game data, import saves, read planets, a battle and a species", async
   await page.getByRole("radio", { name: "Net" }).click();
   await page.screenshot({ path: join(SHOTS, "4c-output-net.png") });
   // Grouped by designation, every group folded: a summary table with totals per group.
-  await page.getByLabel("Group").selectOption("designation");
+  await page.getByLabel(/^Group(?!s)/).selectOption("designation");
   await expect(page.locator("table.planets tr.group-row").first()).toBeVisible();
   await page.locator(".fold-all").click();
   await expect(page.locator(".fold-all")).toHaveText("Expand all");
   await page.screenshot({ path: join(SHOTS, "4d-output-folded.png") });
   await page.locator(".fold-all").click();
-  await page.getByLabel("Group").selectOption("none");
+  await page.getByLabel(/^Group(?!s)/).selectOption("none");
   await page.getByRole("radio", { name: "Production" }).click();
   // Allocation: donuts by designation and the empire's balance per resource.
   await page.getByRole("tab", { name: "Allocation" }).click();
   await expect(page.locator(".donut").first()).toBeVisible();
   await expect(page.locator(".balance-table tbody tr").first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, "4e-allocation.png"), fullPage: true });
+  // A pinned group lights up its slices and the resources it makes most of.
+  await page.locator(".alloc-legend tbody tr").nth(1).click();
+  await expect(page.locator(".alloc-legend tr.pinned")).toBeVisible();
+  await page.locator(".alloc").screenshot({ path: join(SHOTS, "4f-allocation-pinned.png") });
+  await page.locator(".alloc-legend tr.pinned").click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator(".advice .zone").first()).toBeVisible();
   await page.locator(".plan-pick select").first().selectOption("unity");

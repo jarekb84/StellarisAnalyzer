@@ -41,6 +41,10 @@ export function AllocLegend({
   heading,
   sort,
   onSort,
+  lit,
+  pinned,
+  hover,
+  pick,
 }: {
   /** Already in the legend's sort order. */
   groups: readonly PlanetGroup[];
@@ -51,6 +55,11 @@ export function AllocLegend({
   heading: string;
   sort: SortState | null;
   onSort: (key: string, desc?: boolean) => void;
+  /** Groups lit up with what's pointed at, the pinned one, and hover and click handlers. */
+  lit: ReadonlySet<string>;
+  pinned: string | null;
+  hover: (key: string | null) => void;
+  pick: (key: string) => void;
 }) {
   return (
     <table className="mini alloc-legend">
@@ -77,7 +86,20 @@ export function AllocLegend({
       </thead>
       <tbody>
         {groups.map((g) => (
-          <tr key={g.key}>
+          <tr
+            key={g.key}
+            className={[lit.has(g.key) && "lit", pinned === g.key && "pinned"]
+              .filter(Boolean)
+              .join(" ")}
+            onMouseEnter={() => hover(g.key)}
+            onMouseLeave={() => hover(null)}
+            onClick={() => pick(g.key)}
+            title={
+              pinned === g.key
+                ? "Pinned: click again to let go"
+                : "Click to pin: lights up the resources it makes most of below"
+            }
+          >
             <td>
               <span
                 className="swatch"

@@ -28,6 +28,30 @@ describe("groupColours", () => {
     expect(c.get("Tech")?.resource).toBeNull();
   });
 
+  it("prefers basic resources over strategic ones, and near-ties go to the first listed", () => {
+    const colours = {
+      ...GAME,
+      volatile_motes: "#d46e54",
+      physics_research: "#44c1e4",
+      engineering_research: "#e49244",
+    };
+    const groups = groupRows(
+      [
+        world("1", "Mining", 100, { minerals: 600, volatile_motes: 50 }),
+        world("2", "Tech", 100, { physics_research: 300, engineering_research: 310 }),
+        world("3", "Other", 800, {
+          minerals: 400,
+          physics_research: 100,
+          engineering_research: 100,
+        }),
+      ],
+      "designation",
+    );
+    const c = groupColours(groups, (k) => colours[k as keyof typeof colours], ["volatile_motes"]);
+    expect(c.get("Mining")?.resource).toBe("minerals");
+    expect(c.get("Tech")?.resource).toBe("physics_research");
+  });
+
   it("shades the smaller of two groups that specialise in the same resource", () => {
     const groups = groupRows(
       [

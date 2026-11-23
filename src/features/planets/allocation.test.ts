@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { empireFlows, resourceLines, slices } from "./allocation";
+import { empireFlows, linked, makersOf, resourceLines, slices } from "./allocation";
 import { planet, rowOf } from "./fixture";
 import { groupColours, OTHER_COLOUR } from "./groupColours";
 import { groupRows } from "./grouping";
@@ -56,6 +56,45 @@ describe("slices", () => {
   });
 });
 
+describe("makersOf", () => {
+  it("is the top maker, and any other making a quarter or more", () => {
+    const g = groupRows(
+      [
+        rowOf(
+          planet({
+            planetId: "1",
+            designation: "a",
+            designationName: "A",
+            produces: { energy: 50 },
+          }),
+        ),
+        rowOf(
+          planet({
+            planetId: "2",
+            designation: "b",
+            designationName: "B",
+            produces: { energy: 30 },
+          }),
+        ),
+        rowOf(
+          planet({
+            planetId: "3",
+            designation: "c",
+            designationName: "C",
+            produces: { energy: 20 },
+          }),
+        ),
+      ],
+      "designation",
+    );
+    expect(makersOf(g, (r) => r.p.produces.energy ?? 0)).toEqual([
+      { key: "a", share: 0.5 },
+      { key: "b", share: 0.3 },
+    ]);
+    expect(makersOf(g, () => 0)).toEqual([]);
+  });
+});
+
 const budget: BudgetRow[] = [
   { category: "planet_farmers", name: "Farming Jobs", income: { food: 800 }, expenses: {} },
   { category: "ships", name: "Ships", income: {}, expenses: { food: 100, energy: 50 } },
@@ -92,6 +131,19 @@ describe("resourceLines", () => {
     expect(lines.find((l) => l.key === "food")?.level).toBe("thin");
     // Energy only appears in the budget (ships), and leads the list in the app's order.
     expect(lines.map((l) => l.key)).toEqual(["energy", "minerals", "food", "consumer_goods"]);
+  });
+
+  it("links a group to the resources it makes most of, and a resource to its makers", () => {
+    const lines = resourceLines(groups, colours, budget, []);
+    expect(linked(lines, { kind: "group", key: "col_farming" })).toEqual({
+      groups: new Set(["col_farming"]),
+      resources: new Set(["food"]),
+    });
+    expect(linked(lines, { kind: "resource", key: "consumer_goods" }).groups).toEqual(
+      new Set(["col_factory"]),
+    );
+    // Nobody makes energy on a planet here: nothing to light up.
+    expect(linked(lines, { kind: "resource", key: "energy" }).groups.size).toBe(0);
   });
 
   it("has no empire balance without a budget", () => {

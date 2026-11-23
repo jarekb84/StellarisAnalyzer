@@ -48,11 +48,16 @@ export function BalanceTable({
   names,
   selected,
   select,
+  lit,
+  hover,
 }: {
   lines: ResourceLine[];
   names: Record<string, string>;
   selected: string;
   select: (key: string) => void;
+  /** Resources lit up with what's pointed at, and the hover handler. */
+  lit: ReadonlySet<string>;
+  hover: (key: string | null) => void;
 }) {
   // No column picked: the game's resource order.
   const [sort, toggle] = useSort();
@@ -100,9 +105,11 @@ export function BalanceTable({
           return (
             <tr
               key={l.key}
-              className={l.key === selected ? "on" : undefined}
+              className={l.key === selected ? "on" : lit.has(l.key) ? "lit" : undefined}
               onClick={() => select(l.key)}
-              title="Click to chart it above"
+              onMouseEnter={() => hover(l.key)}
+              onMouseLeave={() => hover(null)}
+              title="Click to chart it above and light up the groups that make most of it: the top maker, and any making a quarter or more"
             >
               <td>
                 <span className="th-icon">

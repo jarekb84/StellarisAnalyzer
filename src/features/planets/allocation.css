@@ -47,8 +47,17 @@
   stroke: var(--panel-2);
   stroke-width: 2px;
 }
+.donut-slice,
+.donut-ring {
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
 .donut-slice:hover {
   opacity: 0.8;
+}
+/* Something else is pointed at: this slice steps back. */
+.donut .dim {
+  opacity: 0.25;
 }
 .donut-ring {
   fill: none;
@@ -107,6 +116,21 @@
 }
 .balance-table tbody tr.on {
   background: rgba(63, 193, 201, 0.1);
+}
+/* Lit up with what's pointed at (a group and what it makes, a resource and who makes it). */
+.alloc tbody tr.lit {
+  background: rgba(63, 193, 201, 0.07);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.alloc-legend tbody tr {
+  cursor: pointer;
+}
+.alloc-legend tbody tr:hover {
+  background: var(--hover);
+}
+.alloc-legend tbody tr.pinned {
+  background: rgba(63, 193, 201, 0.14);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .balance-table td.lv-bad {
   background: rgba(255, 107, 94, 0.11);

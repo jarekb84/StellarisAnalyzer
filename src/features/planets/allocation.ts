@@ -65,6 +65,33 @@ export interface EmpireFlow {
   parts: BudgetPart[];
 }
 
+/** A group that makes much of a resource, and its share of the planets' making of it (0–1). */
+export interface Maker {
+  key: string;
+  share: number;
+}
+
+/** Besides the top maker, a group making at least this share of a resource goes with it. */
+const MAKER_SHARE = 0.25;
+
+/**
+ * The groups that make most of a resource, biggest first: the top maker, and any other making
+ * at least MAKER_SHARE of it. Hovering or picking either side of the Allocation tab lights up
+ * the other through these.
+ */
+export function makersOf(
+  groups: readonly PlanetGroup[],
+  measure: (r: PlanetRow) => number,
+): Maker[] {
+  const values = groups.map((g) => ({ key: g.key, value: Math.max(0, sumOf(g.rows, measure)) }));
+  const total = values.reduce((n, v) => n + v.value, 0);
+  if (!total) return [];
+  return values
+    .sort((a, b) => b.value - a.value)
+    .filter((v, i) => v.value > 0 && (i === 0 || v.value / total >= MAKER_SHARE))
+    .map((v) => ({ key: v.key, share: v.value / total }));
+}
+
 export interface ResourceLine {
   key: string;
   /** From the budget; null for a snapshot imported before the budget was read. */
@@ -74,7 +101,37 @@ export interface ResourceLine {
   used: number;
   madeBy: Slice[];
   usedBy: Slice[];
+  /** The groups that make most of it. */
+  makers: Maker[];
   level: BalanceLevel | null;
+}
+
+/** What the player points at on the Allocation tab: a group, or a resource. */
+export interface Focus {
+  kind: "group" | "resource";
+  key: string;
+}
+
+/**
+ * What lights up with the focus: a group and the resources it's a maker of, or a resource and
+ * the groups that make most of it.
+ */
+export function linked(
+  lines: readonly ResourceLine[],
+  focus: Focus,
+): { groups: Set<string>; resources: Set<string> } {
+  if (focus.kind === "group")
+    return {
+      groups: new Set([focus.key]),
+      resources: new Set(
+        lines.filter((l) => l.makers.some((m) => m.key === focus.key)).map((l) => l.key),
+      ),
+    };
+  const line = lines.find((l) => l.key === focus.key);
+  return {
+    groups: new Set(line?.makers.map((m) => m.key)),
+    resources: new Set([focus.key]),
+  };
 }
 
 /** Resource → the empire's monthly income, expenses and net, over every budget category. */
@@ -133,6 +190,7 @@ export function resourceLines(
       used: sumOf(rows, used),
       madeBy: slices(groups, colours, made),
       usedBy: slices(groups, colours, used),
+      makers: makersOf(groups, made),
       level: empire ? balanceLevel(empire.net, empire.expenses) : null,
     };
   });

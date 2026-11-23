@@ -31,12 +31,21 @@ function arc(from: number, to: number) {
 /** Sets `--c`, the colour a slice, bar part or swatch is drawn in. */
 export const colourStyle = (colour: string) => ({ "--c": colour }) as CSSProperties;
 
+/** Slices dim when something else is lit; hovering or clicking one reports its group. */
+interface DonutLinks {
+  /** The groups lit up; null when nothing is pointed at. */
+  lit: ReadonlySet<string> | null;
+  hover: (key: string | null) => void;
+  pick: (key: string) => void;
+}
+
 export function Donut({
   title,
   slices,
   total,
   unit,
   format,
+  links,
 }: {
   title: string;
   slices: Slice[];
@@ -44,8 +53,20 @@ export function Donut({
   total: string;
   unit: string;
   format: (n: number) => string;
+  links: DonutLinks;
 }) {
   let at = 0;
+  const cls = (base: string, key: string) =>
+    links.lit && !links.lit.has(key) ? `${base} dim` : base;
+  // The folded groups' slice isn't one group, so it doesn't link.
+  const events = (key: string) =>
+    key === "other"
+      ? {}
+      : {
+          onMouseEnter: () => links.hover(key),
+          onMouseLeave: () => links.hover(null),
+          onClick: () => links.pick(key),
+        };
   return (
     <figure className="donut">
       <figcaption>{title}</figcaption>
@@ -55,8 +76,9 @@ export function Donut({
         )}
         {slices.length === 1 && (
           <circle
-            className="donut-ring"
+            className={cls("donut-ring", slices[0]?.key ?? "")}
             style={colourStyle(slices[0]?.colour ?? "")}
+            {...events(slices[0]?.key ?? "other")}
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={R - WIDTH / 2}
@@ -71,9 +93,10 @@ export function Donut({
             return (
               <path
                 key={s.key}
-                className="donut-slice"
+                className={cls("donut-slice", s.key)}
                 style={colourStyle(s.colour)}
                 d={arc(from, at)}
+                {...events(s.key)}
               >
                 <title>{`${s.label}: ${format(s.value)} (${Math.round(s.share * 100)}%)`}</title>
               </path>
