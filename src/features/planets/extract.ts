@@ -16,7 +16,9 @@ import { type Loc, localise, renderName } from "@/gamedata/loc";
 import { categoryChain, isStrategic, type PlanetGameData } from "@/gamedata/planets";
 import type { Gamestate, Table } from "@/parse/gamestate";
 import type { PdxNode } from "@/parse/pdx";
+import { extractBudget } from "./budget";
 import type {
+  BudgetRow,
   CountRow,
   DepositRow,
   DistrictRow,
@@ -31,6 +33,7 @@ export interface PlanetExtract {
   planets: PlanetRecord[];
   resourceNames: Record<string, string>;
   strategic: string[];
+  budget: BudgetRow[];
 }
 
 export interface PlanetOptions {
@@ -307,7 +310,7 @@ function readColony(
 export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtract {
   const player = gs.playerCountry();
   const colonies = gs.table("colony");
-  if (player === null) return { planets: [], resourceNames: {}, strategic: [] };
+  if (player === null) return { planets: [], resourceNames: {}, strategic: [], budget: [] };
 
   const sectorBySystem: Context["sectorBySystem"] = new Map();
   const sectors = gs.table("sectors");
@@ -352,7 +355,10 @@ export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtrac
     for (const k of [...Object.keys(p.produces), ...Object.keys(p.net)]) name(k);
     for (const d of p.deposits) for (const k of d.boosts) name(k);
   }
+  const budget = extractBudget(gs, opts.loc);
+  for (const b of budget)
+    for (const k of [...Object.keys(b.income), ...Object.keys(b.expenses)]) name(k);
   for (const r of opts.planets.resources) name(r.key);
   const strategic = opts.planets.resources.filter(isStrategic).map((r) => r.key);
-  return { planets, resourceNames, strategic };
+  return { planets, resourceNames, strategic, budget };
 }

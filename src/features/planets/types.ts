@@ -128,6 +128,16 @@ export interface PlanetRecord {
   net: Record<string, number>;
 }
 
+/** One economic category of the empire's monthly budget (the game's Budget tab). */
+export interface BudgetRow {
+  /** Economic category key (`planet_farmers`, `ships`), or `trade:monthly_trades` for the market. */
+  category: string;
+  name: string;
+  /** Resource → amount a month. Expenses are positive. */
+  income: Record<string, number>;
+  expenses: Record<string, number>;
+}
+
 /** Every owned colony at one save. One row per playthrough and game date. */
 export interface PlanetSnapshot {
   id: string; // `${playthroughId}|${gameDate}`
@@ -139,6 +149,8 @@ export interface PlanetSnapshot {
   resourceNames: Record<string, string>;
   /** Strategic and rare resource keys (volatile_motes, sr_zro, …). */
   strategic: string[];
+  /** The empire's budget that month. Missing before extract version 7. */
+  budget?: BudgetRow[];
 }
 
 /** What the player intends a planet to become. Edited in the app, never read from the save. */

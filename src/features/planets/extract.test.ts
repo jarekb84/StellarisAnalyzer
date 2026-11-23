@@ -82,4 +82,28 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     expect(planets.planets.some((p) => p.governor)).toBe(true);
     expect(planets.planets.some((p) => p.districts.some((d) => d.cap))).toBe(true);
   });
+
+  it("reads the empire's monthly budget, by category, with names", () => {
+    const s = save as { path: string; folder: string };
+    const text = readSaveText(readFileSync(s.path));
+    const { budget, planets } = extractSave(text, {
+      playthroughId: s.folder,
+      saveName: "t",
+      game,
+    }).planets;
+    const net = (res: string, rows = budget) =>
+      rows.reduce((n, b) => n + (b.income[res] ?? 0) - (b.expenses[res] ?? 0), 0);
+    for (const res of ["energy", "minerals", "food", "consumer_goods", "alloys"]) {
+      const onPlanets = planets.reduce((n, p) => n + (p.net[res] ?? 0), 0);
+      console.log(
+        `${res.padEnd(15)} empire ${net(res).toFixed(0)} planets ${onPlanets.toFixed(0)}`,
+      );
+    }
+    expect(budget.length).toBeGreaterThan(5);
+    const ships = budget.find((b) => b.category === "ships");
+    expect(ships?.name).toBe("Ships");
+    expect(ships?.expenses.energy).toBeGreaterThan(0);
+    expect(budget.find((b) => b.category === "planet_farmers")?.income.food).toBeGreaterThan(0);
+    expect(budget.every((b) => !/^[a-z_]+$/.test(b.name) || b.name === b.category)).toBe(true);
+  });
 });

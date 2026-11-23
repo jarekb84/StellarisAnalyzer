@@ -41,7 +41,7 @@ function battle(over: Partial<BattleRecord> & { id: string; playthroughId: strin
 const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
   battles: { records: battles, power: { "12": 340 }, loadouts: [] },
-  planets: { planets: [], resourceNames: {}, strategic: [] },
+  planets: { planets: [], resourceNames: {}, strategic: [], budget: [] },
   leaders: { leaders: [] },
 });
 
@@ -119,6 +119,7 @@ describe("planets", () => {
         planets: [{ planetId: "7", name: "Unity", pops: 4500 } as PlanetRecord],
         resourceNames: {},
         strategic: [],
+        budget: [{ category: "ships", name: "Ships", income: {}, expenses: { energy: 50 } }],
       },
       leaders: {
         leaders: [{ leaderId: "5", name: "Ada", post: "governor", colonyId: "7" } as LeaderRecord],
@@ -140,6 +141,7 @@ describe("planets", () => {
     );
     const snaps = await database.planets.where("playthroughId").equals("cwm_9").sortBy("gameDate");
     expect(snaps.map((x) => x.id)).toEqual(["cwm_9|2240.02.01", "cwm_9|2241.02.01"]);
+    expect(snaps[0]?.budget?.[0]?.expenses.energy).toBe(50);
     const plan = await database.plans.get("cwm_9|7");
     expect(plan).toMatchObject({ playthroughId: "cwm_9", role: "unity", notes: "keep it growing" });
     const leaders = await database.leaders

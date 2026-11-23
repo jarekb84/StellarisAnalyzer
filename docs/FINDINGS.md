@@ -118,6 +118,24 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   against a carrying capacity ("Colony Capacity", modifier `planet_carry_cap_add`) that isn't
   stored in the save. The app colours fill around 50% and shows the actual monthly change.
 
+### The empire's budget
+
+- **Where.** `country[player].budget.current_month`: `income` and `expenses` (both positive), each
+  `category → resource → amount`, and `balance` (income − expenses). The market's monthly trades
+  sit apart in `trade_income`, `trade_expenses` and `trade_balance` (category `monthly_trades`).
+  `last_month` has the same shape. Categories are the economic categories in
+  `common/economic_categories` (`planet_farmers`, `ships`, `edicts`, `orbital_mining_deposits`…)
+  and localise by their own key ("Farming Jobs", "Ships"). Every category's root is `country`,
+  so the tree doesn't say which are planets.
+- **The top bar's change a month** is income − expenses over every category plus the market's
+  trades. Planets are only part of it: on one 2416 save, planets netted +4,336 food and the
+  empire +44 (the market sold 3,000, ships ate 397); planets netted −1,310 minerals and the
+  empire −185 (mining stations made 1,618).
+- **Planet output lags the budget.** Summed `colony.produces` matched `last_month`'s planet
+  categories (energy 5,569 vs 5,655), not `current_month`'s (7,205), so each colony's tally is
+  last month's. The Allocation tab shows the empire's balance from `current_month` (what the top
+  bar shows) and the planets' split from their own tallies, and says so.
+
 ### From the install folder
 
 - **Deposits** (`common/deposits`): `planet_modifier` / `triggered_planet_modifier` keys say what a
