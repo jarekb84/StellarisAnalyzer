@@ -27,3 +27,12 @@ export function orderResources(keys: Iterable<string>, then: readonly string[] =
   };
   return [...set].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }
+
+const RESEARCH = ["physics_research", "society_research", "engineering_research"];
+
+/**
+ * What a resource is made for, where a planet's purpose matters: the three kinds of research
+ * are one (a tech world makes all three), named by the first, physics. Others are themselves.
+ */
+export const purposeOf = (key: string): string =>
+  RESEARCH.includes(key) ? "physics_research" : key;

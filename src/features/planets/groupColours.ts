@@ -4,19 +4,20 @@
  *
  * By designation or plan, a group that specialises wears its resource's colour from the
  * game's icons (generator worlds gold like energy, agri-worlds green like food). A group
- * specialises in a resource it makes at least twice its share of the pops of, and at least
- * 2 points over that share; of those, the one it's most over by. Basic resources come before
+ * specialises in a resource when its share of the planets' output of it is at least twice
+ * its share of everything the planets make: a generator station makes little, but what it
+ * makes is energy. Of those, the one it's most over by; basic resources come before
  * strategic ones (a mining world makes all the motes, but it's there for the minerals), and
- * near-ties go to the resource the app lists first (a tech world's three research kinds run
- * even: physics). When two groups specialise in the same resource, the bigger maker keeps
- * the colour and the others get lighter or darker shades of it.
+ * near-ties go to the resource the app lists first. The three kinds of research count as one
+ * purpose (a tech world makes all three), shown as physics.
  *
- * Groups that don't specialise, and every sector (sectors aren't about one resource), take
- * the categorical palette instead: the groups that matter most first (by their biggest share
- * of the planets, the pops or anything the planets make, then by pops). Past the palette they
- * fold into Other.
+ * When two groups specialise in the same resource, the bigger maker keeps the colour and the
+ * others get lighter or darker shades of it. Groups that don't specialise, and every sector
+ * (sectors aren't about one resource), take the categorical palette: the groups that matter
+ * most first (by their biggest share of the planets, the pops or anything the planets make,
+ * then by pops). Past the palette they fold into Other.
  */
-import { orderResources } from "@/domain/resources";
+import { orderResources, purposeOf } from "@/domain/resources";
 import { shade } from "@/gamedata/colour";
 import type { PlanetRow } from "./actions";
 import { type PlanetGroup, sumOf } from "./grouping";
@@ -36,20 +37,18 @@ const PALETTE = [
 /** Groups past the palette, folded into one slice. */
 export const OTHER_COLOUR = "#5b6b79";
 
-/** A specialist makes at least this many times its share of the pops… */
+/** A specialist's share of a resource is at least this many times its share of all output. */
 const SPECIALIST_RATIO = 2;
-/** …and at least this much more of it than that share (0–1). */
-const SPECIALIST_MARGIN = 0.02;
-/** Resources within this much of the best margin count as a tie (0–1). */
-const NEAR_TIE = 0.05;
+/** Within this fraction of the best ratio counts as a tie. */
+const NEAR_TIE = 0.1;
 
 export interface GroupColour {
   colour: string;
-  /** The resource whose colour it wears; null for a palette colour. */
+  /** The resource (or purpose: research is physics) whose colour it wears; null for the palette. */
   resource: string | null;
-  /** The group's share of the planets' output of `resource`, and of the pops (0–1). */
+  /** The group's share of the planets' output of `resource`, and of all they make (0–1). */
   share: number;
-  popShare: number;
+  outputShare: number;
 }
 
 /** A group's colour, or null when it's folded into Other. */
@@ -57,36 +56,44 @@ export type GroupColours = Map<string, GroupColour | null>;
 
 const made = (r: PlanetRow, k: string) => Math.max(0, r.p.produces[k] ?? 0);
 
+/** What a group makes a month, by purpose (the three research kinds as one). */
+function output(rows: readonly PlanetRow[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of rows)
+    for (const k of Object.keys(r.p.produces)) {
+      const p = purposeOf(k);
+      out.set(p, (out.get(p) ?? 0) + made(r, k));
+    }
+  return out;
+}
+
 interface Specialty {
   resource: string;
   share: number;
-  popShare: number;
+  outputShare: number;
 }
 
-/**
- * The resource a group specialises in, if any, with its share of it and of the pops. `keys`
- * are in the app's order.
- */
+/** The purpose a group specialises in, if any. `keys` are in the app's order. */
 function specialty(
-  g: PlanetGroup,
-  rows: readonly PlanetRow[],
+  mine: ReadonlyMap<string, number>,
+  all: ReadonlyMap<string, number>,
   keys: readonly string[],
   strategic: ReadonlySet<string>,
 ): Specialty | null {
-  const pops = sumOf(rows, (r) => r.p.pops);
-  const popShare = pops ? sumOf(g.rows, (r) => r.p.pops) / pops : g.rows.length / rows.length;
-  const found: Specialty[] = [];
+  const sum = (m: ReadonlyMap<string, number>) => [...m.values()].reduce((n, v) => n + v, 0);
+  const outputShare = sum(mine) / (sum(all) || 1);
+  if (!outputShare) return null;
+  const found: (Specialty & { ratio: number })[] = [];
   for (const k of keys) {
-    const total = sumOf(rows, (r) => made(r, k));
-    if (!total) continue;
-    const share = sumOf(g.rows, (r) => made(r, k)) / total;
-    if (share >= popShare * SPECIALIST_RATIO && share - popShare >= SPECIALIST_MARGIN)
-      found.push({ resource: k, share, popShare });
+    const share = (mine.get(k) ?? 0) / (all.get(k) || 1);
+    const ratio = share / outputShare;
+    if (ratio >= SPECIALIST_RATIO) found.push({ resource: k, share, outputShare, ratio });
   }
   const basic = found.filter((f) => !strategic.has(f.resource));
   const pool = basic.length ? basic : found;
-  const best = Math.max(...pool.map((f) => f.share - f.popShare));
-  return pool.find((f) => f.share - f.popShare >= best - NEAR_TIE) ?? null;
+  const best = Math.max(...pool.map((f) => f.ratio));
+  const pick = pool.find((f) => f.ratio >= best * (1 - NEAR_TIE));
+  return pick ? { resource: pick.resource, share: pick.share, outputShare } : null;
 }
 
 /** Groups ranked for the palette: biggest share of anything first, then by pops. */
@@ -115,16 +122,15 @@ export function groupColours(
   strategic: readonly string[] = [],
 ): GroupColours {
   const out: GroupColours = new Map();
-  const rows = groups.flatMap((g) => g.rows);
   if (resourceColour) {
-    const keys = orderResources(
-      rows.flatMap((r) => Object.keys(r.p.produces)),
-      strategic,
-    ).filter((k) => resourceColour(k) !== undefined);
+    const all = output(groups.flatMap((g) => g.rows));
+    const keys = orderResources(all.keys(), strategic).filter(
+      (k) => resourceColour(k) !== undefined,
+    );
     const strategicSet = new Set(strategic);
     const specialists = groups
-      .map((g) => ({ g, s: specialty(g, rows, keys, strategicSet) }))
-      .filter((x): x is { g: PlanetGroup; s: NonNullable<typeof x.s> } => x.s !== null)
+      .map((g) => ({ g, s: specialty(output(g.rows), all, keys, strategicSet) }))
+      .filter((x): x is { g: PlanetGroup; s: Specialty } => x.s !== null)
       .sort((a, b) => b.s.share - a.s.share);
     const taken = new Map<string, number>();
     for (const { g, s } of specialists) {
@@ -137,7 +143,7 @@ export function groupColours(
   for (const g of ranked(groups)) {
     if (out.has(g.key)) continue;
     const colour = PALETTE[slot++];
-    out.set(g.key, colour ? { colour, resource: null, share: 0, popShare: 0 } : null);
+    out.set(g.key, colour ? { colour, resource: null, share: 0, outputShare: 0 } : null);
   }
   return out;
 }

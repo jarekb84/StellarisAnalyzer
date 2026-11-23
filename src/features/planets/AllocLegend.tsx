@@ -28,8 +28,8 @@ export function legendSortValue(measures: Measure[], key: string) {
 function swatchTitle(c: GroupColour | null | undefined, names: Record<string, string>): string {
   if (!c) return "Folded into Other: past the palette's colours";
   if (!c.resource) return "Makes nothing in particular, so a colour from the palette";
-  const name = names[c.resource] ?? c.resource;
-  return `In ${name}'s colour: it makes ${pct(c.share)} of the planets' ${name} with ${pct(c.popShare)} of the pops`;
+  const name = c.resource === "physics_research" ? "research" : (names[c.resource] ?? c.resource);
+  return `In ${name}'s colour: it makes ${pct(c.share)} of the planets' ${name}, against ${pct(c.outputShare)} of everything they make`;
 }
 
 export function AllocLegend({
