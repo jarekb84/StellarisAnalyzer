@@ -1,28 +1,17 @@
-// Column sets for the planet list's tabs: Overview, Population, Land & resources, Output, Plan.
-// Overview carries what drives decisions (fill, open jobs, idle pops, room to build) and
-// colours them only past the thresholds in signals.ts.
-import { GameIcon } from "@/app/icons";
 import type { ActionKind, PlanetAction, PlanetRow } from "./actions";
 import { adviseZones } from "./advice";
-import {
-  AlertsCell,
-  DistrictCount,
-  int,
-  PlanetCell,
-  RoleCell,
-  RoleIcon,
-  SrCell,
-  ZoneIcons,
-} from "./cells";
+import { AlertsCell, int, PlanetCell, RoleCell, RoleIcon, SrCell } from "./cells";
 import { TRENDS } from "./data";
 import { sumOf } from "./grouping";
-import { DISTRICT_FAMILIES, type DistrictFamily, type OutputView } from "./metrics";
+import { landColumns } from "./landColumns";
+import type { OutputView } from "./metrics";
 import { outputColumns } from "./outputColumns";
 import { type Column, summed, trendValue } from "./PlanetTable";
 import { PlanNotes, PlanSelect, SuggestionIcons, ZoneAdviceCell } from "./plan";
+import { populationColumns } from "./populationColumns";
 import { currentRole } from "./roles";
 import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
-import { FAMILY_NAME, type PlanContext, suggestRoles } from "./suggest";
+import { type PlanContext, suggestRoles } from "./suggest";
 
 export type PlanetTab = "overview" | "population" | "land" | "output" | "plan" | "allocation";
 /** The tabs that are a planet list; Allocation is charts. */
@@ -50,44 +39,25 @@ export interface ColumnContext {
   output: OutputView;
 }
 
+/** Columns more than one tab shows. */
+export interface SharedColumns {
+  planet: Column;
+  pops: Column;
+  maxPops: Column;
+  fill: Column;
+  growth: Column;
+  idle: Column;
+  free: Column;
+  slots: Column;
+  /** One per strategic resource. */
+  sr: Column[];
+}
+
 /** Cues the overview already shows as columns; the alerts column leaves them out. */
 const SHOWN_AS_COLUMNS: ActionKind[] = ["idle", "jobsFull", "target", "room", "plan"];
 
-const STRATA: [string, string][] = [
-  ["ruler", "Ruler"],
-  ["specialist", "Specialist"],
-  ["worker", "Worker"],
-];
-
 const blank = (n: number) => (Math.round(n) ? int(n) : null);
 const amount = (n: number) => (n < 0.05 ? null : n >= 10 ? int(n) : n.toFixed(1));
-
-/** Districts of a family across planets: built, and the cap of the planets that have one. */
-function familyTotal(rows: PlanetRow[], f: DistrictFamily) {
-  const capped = rows.filter((r) => r.m.families[f].cap !== null);
-  return {
-    built: sumOf(rows, (r) => r.m.families[f].built),
-    cap: capped.length ? sumOf(capped, (r) => r.m.families[f].cap ?? 0) : null,
-  };
-}
-
-/** The species with the most pops across some planets, its share, and how many others. */
-function MainSpecies({ rows }: { rows: PlanetRow[] }) {
-  const by = new Map<string, number>();
-  for (const r of rows)
-    for (const g of r.p.groups) by.set(g.species, (by.get(g.species) ?? 0) + g.pops);
-  const list = [...by].sort((a, b) => b[1] - a[1]);
-  const pops = sumOf(rows, (r) => r.p.pops);
-  const [top] = list;
-  if (!top || !pops) return null;
-  const tip = list.map(([s, n]) => `${s} ${int(n)}`).join("\n");
-  return (
-    <span title={tip}>
-      {top[0]} <span className="muted">{Math.round((top[1] / pops) * 100)}%</span>
-      {list.length > 1 && <span className="muted small"> +{list.length - 1}</span>}
-    </span>
-  );
-}
 
 export function tabColumns(tab: ListTab, ctx: ColumnContext): Column[] {
   const planet: Column = {
@@ -229,6 +199,7 @@ export function tabColumns(tab: ListTab, ctx: ColumnContext): Column[] {
     sort: (r) => (ctx.actions.get(r.p.planetId) ?? []).filter((a) => !skip.includes(a.kind)).length,
   });
 
+  const shared: SharedColumns = { planet, pops, maxPops, fill, growth, idle, free, slots, sr };
   switch (tab) {
     case "overview":
       return [
@@ -251,105 +222,9 @@ export function tabColumns(tab: ListTab, ctx: ColumnContext): Column[] {
         alerts(SHOWN_AS_COLUMNS),
       ];
     case "population":
-      return [
-        planet,
-        pops,
-        maxPops,
-        fill,
-        growth,
-        ...STRATA.map(
-          ([s, label]): Column => ({
-            key: `open:${s}`,
-            label: `Open ${label.toLowerCase()}`,
-            className: "n",
-            render: (r) => blank(r.m.openByStratum[s] ?? 0),
-            sort: (r) => r.m.openByStratum[s] ?? 0,
-            ...summed((r) => r.m.openByStratum[s] ?? 0),
-          }),
-        ),
-        idle,
-        {
-          key: "idleRobots",
-          label: "Idle robots",
-          className: "n",
-          render: (r) => blank(r.m.idleRobots),
-          sort: (r) => r.m.idleRobots,
-          ...summed((r) => r.m.idleRobots),
-        },
-        ...(["organic", "robot", "machine"] as const).map(
-          (k): Column => ({
-            key: `kind:${k}`,
-            label: k[0]?.toUpperCase() + k.slice(1),
-            className: "n",
-            render: (r) => blank(r.m.byKind[k] ?? 0),
-            sort: (r) => r.m.byKind[k] ?? 0,
-            ...summed((r) => r.m.byKind[k] ?? 0),
-          }),
-        ),
-        {
-          key: "species",
-          label: "Main species",
-          className: "nowrap",
-          render: (r) => <MainSpecies rows={[r]} />,
-          total: (rows) => <MainSpecies rows={rows} />,
-        },
-      ];
+      return populationColumns(shared);
     case "land":
-      return [
-        planet,
-        ...DISTRICT_FAMILIES.map(
-          (f): Column => ({
-            key: `d:${f}`,
-            label: FAMILY_NAME[f][0]?.toUpperCase() + FAMILY_NAME[f].slice(1),
-            icon: `district:district_${f}`,
-            title: `${FAMILY_NAME[f]} districts built, and the cap the deposits set`,
-            className: "n",
-            render: (r) => <DistrictCount {...r.m.families[f]} />,
-            sort: (r) => r.m.families[f].built,
-            sum: (r) => r.m.families[f].built,
-            total: (rows) => <DistrictCount {...familyTotal(rows, f)} />,
-          }),
-        ),
-        {
-          key: "otherDistricts",
-          label: "Other districts",
-          render: (r) =>
-            r.m.otherDistricts.length ? (
-              <span className="chips">
-                {r.m.otherDistricts.map((d) => (
-                  <span key={d.type} className="dchip" title={d.name}>
-                    <GameIcon id={`district:${d.type}`} title={d.name} fallback={d.name} />
-                    <DistrictCount built={d.built} cap={d.cap} />
-                  </span>
-                ))}
-              </span>
-            ) : null,
-        },
-        free,
-        slots,
-        {
-          key: "zones",
-          label: "Zones",
-          title: "Specializations in place (□: an empty slot)",
-          render: (r) => <ZoneIcons slots={r.p.zoneSlots ?? []} zones={ctx.plan.zones} />,
-        },
-        ...sr,
-        {
-          key: "boosts",
-          label: "Deposit bonuses",
-          title: "Resources other deposits boost",
-          render: (r) => {
-            const keys = r.m.boosts.filter((b) => !r.m.srDeposits[b]);
-            return keys.length ? (
-              <span className="chips">
-                {keys.map((k) => (
-                  <GameIcon key={k} id={`res:${k}`} title={ctx.names[k] ?? k} fallback={k} />
-                ))}
-              </span>
-            ) : null;
-          },
-        },
-      ];
+      return landColumns(shared, ctx.names, ctx.plan.zones);
     case "output":
       return [planet, ...outputColumns(ctx.rows, ctx.names, ctx.srKeys, ctx.output)];
     case "plan":

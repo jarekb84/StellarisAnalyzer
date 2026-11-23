@@ -12,7 +12,7 @@ Measure before deciding: `node tools/hotspots.mjs` ranks files by recent commits
 
 | Where                                                                                 | Today                                                                                                  | Act when                                                     | Then                                                                                                |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `features/planets/columns.tsx` (5 of the last 60 commits, 358 lines)                  | One definition per column, by design: a new column is a new entry. Output columns have their own file. | It passes 400 lines.                                         | One file per tab's columns (population, land), like `outputColumns.tsx`.                            |
+| `features/planets/columns.tsx` (287 lines), `PlanetTable.tsx` (277)                     | One definition per column; Population, Land and Output have their own files. Group totals are a column's `sum` or `total`. | A tab needs columns another tab already defines a second way. | Shared columns as data in one module, each tab only listing keys.                                   |
 | `features/planets/PlanetDetail.tsx` (378 lines)                                       | The planet page: plan, cues, tiles, tables. Grows a panel per feedback round.                          | The next panel, or 400 lines.                                | One component per panel beside it, the page only laying them out.                                   |
 | `features/planets/extract.ts` (4 commits, 359 lines)                                  | Everything a planet record reads from a save.                                                          | The next new section of planet data.                         | One reader per part of the colony (jobs, districts, buildings), `extract.ts` assembling the record. |
 | `app/Setup.tsx` (5 commits, 271 lines), `app/Sidebar.tsx` (5 commits, 303 lines)      | The shell's pages. Each tool so far needed a line or two here.                                         | A tool needs its own Setup card or sidebar control.          | A `setup` slot in the `Feature` contract (`app/feature.ts`), rendered by Setup.                     |
@@ -21,6 +21,9 @@ Measure before deciding: `node tools/hotspots.mjs` ranks files by recent commits
 | `e2e/app.e2e.ts` (6 commits, 168 lines)                                               | One smoke test that walks every tool.                                                                  | It passes 250 lines, or a tool's steps start failing others. | One test file per tool, sharing the import step.                                                    |
 
 ## History
+
+- **2026-11-22, group totals.** `columns.tsx` passed 400 lines with group totals: Population and
+  Land columns moved to `populationColumns.tsx` and `landColumns.tsx`, as the watchlist said.
 
 - **2026-11-22, the first review.**
   - `app/theme.css` (642 lines, the top hotspot) split by owner: the shell's layout and sidebar
