@@ -7,10 +7,11 @@ import { ACTION_ICON, type PlanetAction, type PlanetRow } from "./actions";
 import { RoleIcon } from "./cells";
 import { type ColumnContext, type PlanetTab, TABS, tabColumns } from "./columns";
 import { type PlanetData, useActions } from "./data";
+import { GROUP_MODES, type GroupMode } from "./grouping";
 import { COMPARE_MODES, type CompareMode, compareWith } from "./history";
 import type { OutputView } from "./metrics";
 import { OUTPUT_VIEWS } from "./outputColumns";
-import { GROUP_MODES, type GroupMode, PlanetTable, TrendContext } from "./PlanetTable";
+import { PlanetTable, TrendContext } from "./PlanetTable";
 import { planetPath } from "./path";
 import { currentRole, RESEARCH_FIELDS, ROLES } from "./roles";
 

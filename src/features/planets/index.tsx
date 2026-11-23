@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Feature, FeatureProps } from "@/app/feature";
 import { useActions, usePlanetData } from "./data";
+import { groupRows } from "./grouping";
 import { PlanetDetail } from "./PlanetDetail";
 import { PlanetsMain } from "./PlanetsMain";
-import { groupRows, TrendContext } from "./PlanetTable";
+import { TrendContext } from "./PlanetTable";
 import { parsePlanetPath, planetPath } from "./path";
 import "./planets.css";
 import "./panels.css";

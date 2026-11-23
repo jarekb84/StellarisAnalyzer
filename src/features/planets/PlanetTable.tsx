@@ -5,8 +5,8 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { GameIcon } from "@/app/icons";
 import type { PlanetRow } from "./actions";
 import { metricsOf, type TrendDef } from "./data";
+import { type GroupMode, groupRows, type PlanetGroup } from "./grouping";
 import { series } from "./history";
-import { roleLabel } from "./roles";
 import { Delta, Sparkline } from "./Sparkline";
 import type { Level } from "./signals";
 import type { PlanetSnapshot } from "./types";
@@ -64,48 +64,7 @@ export function trendValue(def: TrendDef, blankZero = false) {
   };
 }
 
-export type GroupMode = "sector" | "designation" | "plan" | "none";
-
-export const GROUP_MODES: [GroupMode, string][] = [
-  ["none", "None"],
-  ["sector", "Sector"],
-  ["designation", "Designation"],
-  ["plan", "Plan"],
-];
-
-interface Group {
-  key: string;
-  label: string;
-  sub: string;
-  rows: PlanetRow[];
-}
-
-export function groupRows(rows: PlanetRow[], mode: GroupMode): Group[] {
-  if (mode === "none") return [{ key: "all", label: "", sub: "", rows }];
-  const groups = new Map<string, Group>();
-  for (const r of rows) {
-    const [key, label, sub] =
-      mode === "sector"
-        ? [
-            r.p.sectorId ?? "",
-            r.p.sector ?? "Outside any sector",
-            r.p.sectorId ? `governor ${r.p.sectorGovernor ?? "none"}` : "",
-          ]
-        : mode === "designation"
-          ? [r.p.designation, r.p.designationName, ""]
-          : [r.plan?.role ?? "", r.plan?.role ? roleLabel(r.plan.role) : "No plan yet", ""];
-    let g = groups.get(key);
-    if (!g) {
-      g = { key, label, sub, rows: [] };
-      groups.set(key, g);
-    }
-    g.rows.push(r);
-  }
-  const pops = (g: Group) => g.rows.reduce((n, r) => n + r.p.pops, 0);
-  return [...groups.values()].sort((a, b) => pops(b) - pops(a));
-}
-
-function GroupHead({ group, span }: { group: Group; span: number }) {
+function GroupHead({ group, span }: { group: PlanetGroup; span: number }) {
   const sum = (f: (r: PlanetRow) => number) => group.rows.reduce((n, r) => n + f(r), 0);
   const parts = [`${group.rows.length}`, `${sum((r) => r.p.pops).toLocaleString()} pops`];
   if (group.sub) parts.push(group.sub);

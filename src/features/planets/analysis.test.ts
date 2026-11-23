@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ZoneInfo } from "@/gamedata/zones";
 import { planetActions } from "./actions";
 import { adviseZones } from "./advice";
+import { planet, rowOf, STRATEGIC } from "./fixture";
 import { compareWith, gameYears, series } from "./history";
 import { planetMetrics, resourceFlow } from "./metrics";
 import { currentRole } from "./roles";
@@ -9,52 +10,11 @@ import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { suggestRoles } from "./suggest";
 import type { PlanetRecord, PlanetSnapshot } from "./types";
 
-const STRATEGIC = new Set(["volatile_motes", "exotic_gases", "rare_crystals"]);
 const NAMES: Record<string, string> = {
   volatile_motes: "Volatile Motes",
   exotic_gases: "Exotic Gases",
   rare_crystals: "Rare Crystals",
 };
-
-function planet(over: Partial<PlanetRecord> & { planetId: string }): PlanetRecord {
-  return {
-    colonyId: over.planetId,
-    name: `Planet ${over.planetId}`,
-    systemId: "1",
-    system: "Sol",
-    planetClass: "pc_continental",
-    className: "Continental World",
-    size: 16,
-    designation: "col_research",
-    designationName: "Tech-World",
-    sectorId: "s1",
-    sector: "Core",
-    sectorCapital: false,
-    sectorGovernor: "Ada",
-    governor: null,
-    colonizedOn: "2210.01.01",
-    automation: false,
-    pops: 1000,
-    housing: 4000,
-    housingUsed: 1000,
-    stability: 70,
-    crime: 0,
-    amenities: 500,
-    amenitiesUsed: 300,
-    growth: 5,
-    growthBy: {},
-    groups: [],
-    jobs: [],
-    districts: [],
-    maxDistricts: 16,
-    zones: [],
-    buildings: [],
-    deposits: [],
-    produces: {},
-    net: {},
-    ...over,
-  };
-}
 
 const group = (
   pops: number,
@@ -72,8 +32,6 @@ const group = (
   idle,
   habitability: 1,
 });
-
-const rowOf = (p: PlanetRecord) => ({ p, m: planetMetrics(p, STRATEGIC) });
 
 describe("planetMetrics", () => {
   it("counts open jobs, idle pops (robots separately) and housing fill", () => {
