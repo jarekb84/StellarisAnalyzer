@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planet, rowOf } from "./fixture";
-import { groupRows, sumOf } from "./grouping";
+import { type GroupOrder, groupRows, sumOf } from "./grouping";
 
 const rows = [
   planet({ planetId: "1", pops: 100, designation: "col_farming", designationName: "Agri-World" }),
@@ -10,11 +10,38 @@ const rows = [
 ].map(rowOf);
 
 describe("groupRows", () => {
-  it("groups by designation, most pops first", () => {
-    const groups = groupRows(rows, "designation");
-    expect(groups.map((g) => [g.label, g.rows.length, sumOf(g.rows, (r) => r.p.pops)])).toEqual([
-      ["Tech-World", 2, 950],
+  it("groups by designation A–Z, or by most pops or planets", () => {
+    const sizes = (order?: GroupOrder) =>
+      groupRows(rows, "designation", order).map((g) => [
+        g.label,
+        g.rows.length,
+        sumOf(g.rows, (r) => r.p.pops),
+      ]);
+    expect(sizes()).toEqual([
       ["Agri-World", 2, 400],
+      ["Tech-World", 2, 950],
+    ]);
+    expect(sizes("pops").map(([label]) => label)).toEqual(["Tech-World", "Agri-World"]);
+    // A tie on planets falls back to the name.
+    expect(sizes("planets").map(([label]) => label)).toEqual(["Agri-World", "Tech-World"]);
+  });
+
+  it("lists a group's planets A–Z, worlds and habitats together, numbers in order", () => {
+    const named = ["Ixi Habitat", "Ardent 10", "ardent 9", "Bree"].map((name, i) =>
+      rowOf(planet({ planetId: `${i}`, name })),
+    );
+    expect(groupRows(named, "none")[0]?.rows.map((r) => r.p.name)).toEqual([
+      "ardent 9",
+      "Ardent 10",
+      "Bree",
+      "Ixi Habitat",
+    ]);
+  });
+
+  it("puts the catch-all group last, whatever the order", () => {
+    expect(groupRows(rows, "sector", "pops").map((g) => g.label)).toEqual([
+      "Core",
+      "Outside any sector",
     ]);
   });
 

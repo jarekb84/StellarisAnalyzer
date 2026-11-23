@@ -8,7 +8,7 @@ import { useStoredSet } from "@/app/prefs";
 import { compareValues, SortButton, type SortValue, sortRows, useSort } from "@/app/sort";
 import type { PlanetRow } from "./actions";
 import { metricsOf, type TrendDef } from "./data";
-import { type GroupMode, groupRows, sumOf } from "./grouping";
+import { type GroupMode, type GroupOrder, groupRows, sumOf } from "./grouping";
 import { series } from "./history";
 import { Delta, Sparkline } from "./Sparkline";
 import type { Level } from "./signals";
@@ -170,22 +170,25 @@ function PlanetRowCells({ r, columns }: { r: PlanetRow; columns: Column[] }) {
 /**
  * The planet list. Above the planets, an All planets row totals every column that adds up;
  * grouped, each group gets the same row and folds away, so folding every group leaves a
- * summary table. Sorting by a column that adds up orders the groups by their totals too.
+ * summary table. Planets go A–Z until a column is sorted; groups go in `groupOrder`, or by
+ * their totals when the sorted column adds up.
  */
 export function PlanetTable({
   rows,
   columns,
   groupMode,
+  groupOrder,
 }: {
   rows: PlanetRow[];
   columns: Column[];
   groupMode: GroupMode;
+  groupOrder: GroupOrder;
 }) {
   const [sort, toggleSort] = useSort();
   const [folded, setFolded] = useStoredSet("planetFolded");
   const sortCol = columns.find((c) => c.key === sort?.key);
   const sorted = (list: PlanetRow[]) => sortRows(list, sortCol?.sort, sort);
-  const groups = groupRows(rows, groupMode);
+  const groups = groupRows(rows, groupMode, groupOrder);
   const sum = sortCol?.sum;
   if (sum && sort)
     groups.sort(
@@ -253,7 +256,7 @@ export function PlanetTable({
                     : []),
                 ];
               })
-            : sorted(rows).map((r) => (
+            : sorted(groups[0]?.rows ?? []).map((r) => (
                 <PlanetRowCells key={r.p.planetId} r={r} columns={columns} />
               ))}
         </tbody>

@@ -8,7 +8,7 @@ import { ACTION_ICON, type PlanetAction, type PlanetRow } from "./actions";
 import { RoleIcon } from "./cells";
 import { type ColumnContext, type PlanetTab, TABS, tabColumns } from "./columns";
 import { type PlanetData, useActions } from "./data";
-import { GROUP_MODES, type GroupMode } from "./grouping";
+import { GROUP_MODES, GROUP_ORDERS, type GroupMode, type GroupOrder } from "./grouping";
 import { COMPARE_MODES, type CompareMode, compareWith } from "./history";
 import type { OutputView } from "./metrics";
 import { OUTPUT_VIEWS } from "./outputColumns";
@@ -139,6 +139,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
   const { rows, current, snaps, names, strategic, plan } = data;
   const [tab, setTab] = useStoredState<PlanetTab>("planetTab", "overview");
   const [groupMode, setGroupMode] = useStoredState<GroupMode>("planetGroup", "none");
+  const [groupOrder, setGroupOrder] = useStoredState<GroupOrder>("planetGroupOrder", "name");
   const [compareMode, setCompareMode] = useStoredState<CompareMode>("planetCompare", "1y");
   const [output, setOutput] = useStoredState<OutputView>("planetOutput", "made");
   const actions = useActions(rows);
@@ -253,6 +254,25 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
                 ))}
               </select>
             </label>
+            {groupMode !== "none" && (
+              <label
+                className="quiet-label"
+                title="How groups are ordered. Sorting by a column that adds up (pops, jobs) orders them by its totals instead."
+              >
+                Groups by
+                <select
+                  className="quiet"
+                  value={groupOrder}
+                  onChange={(e) => setGroupOrder(e.target.value as GroupOrder)}
+                >
+                  {GROUP_ORDERS.map(([o, label]) => (
+                    <option key={o} value={o}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label
               className="quiet-label"
               title={
@@ -288,7 +308,12 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
         />
       ) : (
         <TrendContext.Provider value={{ snaps, compare, strategic }}>
-          <PlanetTable rows={rows} columns={tabColumns(tab, ctx)} groupMode={groupMode} />
+          <PlanetTable
+            rows={rows}
+            columns={tabColumns(tab, ctx)}
+            groupMode={groupMode}
+            groupOrder={groupOrder}
+          />
         </TrendContext.Provider>
       )}
 
