@@ -15,7 +15,8 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   (output per resource, districts built of their cap, pops, open jobs, idle pops, room to build).
   Group by sector, designation or plan and each group gets the same row; fold groups one by one or
   all at once for a summary table (how much food your agri-worlds make, how many of their districts
-  are built). Sorting by a column that adds up orders the groups too.
+  are built). Groups go A–Z, or by planets or pops ("Groups by"); sorting by a column that adds up
+  orders them by its totals. Planets go A–Z until a column is sorted.
 - **Population:** estimated max colony size (pops at which housing runs out), fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
   robot / machine pops, main species.
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
@@ -26,10 +27,15 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   running a deficit.
 - **Allocation:** how your planets are spent, by designation, plan or sector, for deciding what to
   designate next. Donuts of each group's share of the planets, the pops and one resource's making
-  and using, with the numbers beside them; then every resource's **balance for the whole empire**
-  (the top bar's change a month, from the save's budget: planets, ships, starbases, edicts, market
-  trades), marked **short** or **thin**, beside which groups make it and which use it. Minerals
-  short? See which designations make them and which eat them (factories, forges) on one line.
+  and using, with the numbers beside them (sort by any column). Groups that specialise wear their
+  resource's colour from the game (mining red, agri green, forge purple). Then every resource's
+  **balance for the whole empire** as the top bar's tooltip has it: net, produced, consumed and
+  market trades, marked **short** or **thin**, and a caret opens the tooltip's lines (Jobs,
+  Starbases, Megastructures, …). Beside them, which groups make it and which use it. Point at a
+  group to light up what it makes; pick a resource to light up who makes most of it; click a
+  group to pin it. Minerals short? See which designations make them and which eat them on one
+  line. A save made on the 1st of a month (every autosave) can differ from the top bar; a save
+  from a few days later matches it.
 - **Plan:** set what each world should become (and notes), next to the roles it suits and **which
   zone to put in each district's specialization slots**. Advice comes from what the planet has, not
   what's built: size, district room, and strategic deposits. A deposit lets one rural district

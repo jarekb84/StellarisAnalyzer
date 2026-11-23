@@ -55,6 +55,11 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Group rows total their columns (output, districts built of cap, pops, jobs…), fold one by one or all at once; an All planets row         | `PlanetTable.tsx` (`summed`, `SetRow`)       |
 | How planets are allocated: donuts by designation / plan / sector of planets, pops and a resource's making and using                      | Allocation tab, `allocation.ts`, `Donut.tsx` |
 | The empire's real monthly balance per resource (the top bar's), with what's short or thin and which groups make and use it               | Allocation tab, `budget.ts`, `signals.ts`    |
+| Group by sector or designation: groups A–Z by default, or by planet count or pops; planets A–Z within a group, worlds and stations mixed | `grouping.ts`, "Groups by"                   |
+| Allocation: bigger donuts two by two; legend and resource table sort by any column; value and share side by side                         | `AllocLegend.tsx`, `BalanceTable.tsx`        |
+| Allocation colours from the game: a group that specialises wears its resource's icon colour (minerals red, food green, alloys purple)    | `groupColours.ts`, `gamedata/colour.ts`      |
+| Point at a group (slice or row) to light up what it makes most of; pick a resource to light up who makes most of it; click pins          | `linked`, `makersOf` in `allocation.ts`      |
+| The empire's balance as the top bar's tooltip has it: Produced, Consumed, Trades, and its lines (Jobs, Starbases, …) under a caret       | `empireFlow.ts`, `tooltipLine`               |
 | Battle damage values line up under their Hull / Armor / Shields / Total headers                                                          | `battles/cells.tsx`                          |
 
 ## Deferred

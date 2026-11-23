@@ -135,6 +135,22 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   categories (energy 5,569 vs 5,655), not `current_month`'s (7,205), so each colony's tally is
   last month's. The Allocation tab shows the empire's balance from `current_month` (what the top
   bar shows) and the planets' split from their own tallies, and says so.
+- **The top bar's tooltip lines** (Produced: Base, Stations, Starbases, Buildings, Trade Policy,
+  Jobs; Consumed: Edicts, Megastructures, Ships, …; Monthly Trades) are the budget's categories
+  rolled up the category tree in `common/economic_categories`: each category counts under its
+  outermost ancestor that isn't `hidden = yes`. Hidden ones are `country`, `planets`,
+  `planet_structures`, `diplomacy`, `country_container`, `planet_pops_traits` and a few more, so
+  `planet_technician → … → planet_jobs` ("Jobs"), `orbital_mining_deposits → station_gatherers →
+  stations` ("Stations"), `campaigns → edicts` ("Edicts"), `planet_pops_traits` (hidden) →
+  `planet_pops` ("Pops"); `planet_automated_jobs` has no parent ("Automated Workforce"). The
+  line's name is its key localised; the market's is `monthly_trades` ("Monthly Trades"). On the
+  2416.12.03 save every line of the energy and food tooltips matched to the cent (energy: 9,600.32
+  produced, 9,401.40 consumed, −51 traded, +147.92).
+- **A save on the 1st holds a budget the game hasn't recounted.** The same empire saved on
+  2416.12.01 had energy at −541 a month: starbase upkeep 970 instead of 602, jobs 7,260 instead
+  of 7,431, and no `trade_policy` line at all (stored energy was the same to the decimal, so
+  nothing had been paid in between). Two days later the save matched the tooltip. Every autosave
+  falls on the 1st, so the Allocation tab notes it under the table for such a save.
 
 ### From the install folder
 
