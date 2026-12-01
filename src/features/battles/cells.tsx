@@ -5,12 +5,12 @@ import type { CSSProperties } from "react";
 import { Segmented } from "@/app/Segmented";
 import { CellBar } from "@/app/tree";
 import type { Damage, Shots } from "./analysis";
+import { cellValue, type Show } from "./cellValue";
 import { HIDDEN_TIP, type Known } from "./estimates";
 import { LAYER_LABEL, num, pct } from "./format";
 import { effLevel } from "./signals";
 import { LAYERS, type Layer } from "./types";
 
-export type Show = "raw" | "col" | "all" | "eff";
 export type Colour = "eff" | "heat" | "none";
 
 const SHOWS: [Show, string, string][] = [
@@ -82,14 +82,7 @@ export function DmgCell({
   ]
     .filter(Boolean)
     .join(" · ");
-  const text =
-    opts.show === "raw"
-      ? num(dealt)
-      : opts.show === "col"
-        ? pct(dealt / (col || 1))
-        : opts.show === "all"
-          ? pct(dealt / (scale.grand || 1))
-          : pct(eff);
+  const { main } = cellValue(opts.show, dealt, col, scale.grand, eff);
   let cls = known === "estimated" ? "n dmg est" : "n dmg";
   let style: CSSProperties | undefined;
   if (opts.colour === "eff" && layer) {
@@ -101,7 +94,7 @@ export function DmgCell({
   }
   return (
     <Tag className={cls} style={style} title={title}>
-      {text}
+      {main}
     </Tag>
   );
 }

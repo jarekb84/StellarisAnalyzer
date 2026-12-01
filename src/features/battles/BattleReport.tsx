@@ -4,7 +4,8 @@
 import { type ReactNode, useMemo } from "react";
 import { useStoredState } from "@/app/prefs";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
-import type { CellOpts, Colour, Show } from "./cells";
+import type { CellOpts, Colour } from "./cells";
+import type { Show } from "./cellValue";
 import { useComponents, useLoadouts, usePowerBefore } from "./data";
 import { lookupFrom } from "./designs";
 import { EstimateToggle, useEstimates } from "./estimates";
