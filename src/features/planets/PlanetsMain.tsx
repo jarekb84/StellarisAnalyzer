@@ -15,6 +15,7 @@ import { OUTPUT_VIEWS } from "./outputColumns";
 import { PlanetTable, TrendContext } from "./PlanetTable";
 import { planetPath } from "./path";
 import { currentRole, RESEARCH_FIELDS, ROLES } from "./roles";
+import { WorkforceView } from "./WorkforceView";
 
 const int = (n: number) => Math.round(n).toLocaleString();
 
@@ -238,7 +239,7 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
             ))}
           </div>
         )}
-        {tab !== "allocation" && (
+        {tab !== "allocation" && tab !== "workforce" && (
           <>
             <label className="quiet-label">
               Group
@@ -273,33 +274,37 @@ export function PlanetsMain({ playthroughId, go, data }: FeatureProps & { data: 
                 </select>
               </label>
             )}
-            <label
-              className="quiet-label"
-              title={
-                compare
-                  ? `Changes are measured against ${compare.gameDate}. ${snaps.length} imports since ${snaps[0]?.gameDate}.`
-                  : "Import more saves over time to see trends."
-              }
-            >
-              Change vs
-              <select
-                className="quiet"
-                value={compareMode}
-                onChange={(e) => setCompareMode(e.target.value as CompareMode)}
-              >
-                {COMPARE_MODES.map(([m, label]) => (
-                  <option key={m} value={m}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              {compare && <span className="muted">{compare.gameDate}</span>}
-            </label>
           </>
+        )}
+        {tab !== "allocation" && (
+          <label
+            className="quiet-label"
+            title={
+              compare
+                ? `Changes are measured against ${compare.gameDate}. ${snaps.length} imports since ${snaps[0]?.gameDate}.`
+                : "Import more saves over time to see trends."
+            }
+          >
+            Change vs
+            <select
+              className="quiet"
+              value={compareMode}
+              onChange={(e) => setCompareMode(e.target.value as CompareMode)}
+            >
+              {COMPARE_MODES.map(([m, label]) => (
+                <option key={m} value={m}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {compare && <span className="muted">{compare.gameDate}</span>}
+          </label>
         )}
       </div>
 
-      {tab === "allocation" ? (
+      {tab === "workforce" ? (
+        <WorkforceView snaps={snaps} current={current} compare={compare} rows={rows} open={open} />
+      ) : tab === "allocation" ? (
         <AllocationView
           rows={rows}
           names={names}

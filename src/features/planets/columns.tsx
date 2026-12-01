@@ -13,13 +13,21 @@ import { currentRole } from "./roles";
 import { fillLevel, idleLevel, isRipe, openJobsLevel } from "./signals";
 import { type PlanContext, suggestRoles } from "./suggest";
 
-export type PlanetTab = "overview" | "population" | "land" | "output" | "plan" | "allocation";
-/** The tabs that are a planet list; Allocation is charts. */
-type ListTab = Exclude<PlanetTab, "allocation">;
+export type PlanetTab =
+  | "overview"
+  | "population"
+  | "workforce"
+  | "land"
+  | "output"
+  | "plan"
+  | "allocation";
+/** The tabs that are a planet list; Jobs & species is a tree, Allocation is charts. */
+type ListTab = Exclude<PlanetTab, "allocation" | "workforce">;
 
 export const TABS: [PlanetTab, string][] = [
   ["overview", "Overview"],
   ["population", "Population"],
+  ["workforce", "Jobs & species"],
   ["land", "Land & resources"],
   ["output", "Output"],
   ["plan", "Plan"],

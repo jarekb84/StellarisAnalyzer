@@ -4,6 +4,7 @@ import { type GameDataWithIcons, readGameData } from "@/gamedata/load";
 import { readSaveText } from "@/parse/gamestate";
 import { extractSave } from "@/parse/save";
 import { exists, GAME_DIR, NodeSource, newestSave } from "@/test/nodeSource";
+import { workIndex } from "./workforce";
 
 /**
  * The real pipeline against the local install and the newest save on disk.
@@ -135,5 +136,23 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     const traits = species.flatMap((x) => x.traits);
     expect(traits.length).toBeGreaterThan(0);
     expect(traits.every((t) => t.name && !t.name.startsWith("trait_"))).toBe(true);
+
+    // Indexed for the Jobs & species tab: the empire's totals come out whole.
+    let ix = workIndex(planets);
+    const t0 = performance.now();
+    for (let i = 0; i < 10; i++) ix = workIndex(planets);
+    const t1 = performance.now();
+    for (let i = 0; i < 10; i++) workIndex(planets, false);
+    const t2 = performance.now();
+    console.log(
+      `work index: ${((t1 - t0) / 10).toFixed(1)} ms, without splits ${((t2 - t1) / 10).toFixed(1)} ms`,
+    );
+    const all = ix.get({});
+    expect(all?.pops).toBe(
+      planets.reduce((n, p) => n + p.groups.reduce((a, g) => a + g.pops, 0), 0),
+    );
+    expect(all?.filled).toBe(jobs.reduce((n, j) => n + j.filled, 0));
+    const telepaths = ix.split({}, "job").find(([job]) => job === "telepath");
+    if (telepaths) expect(ix.split({ job: "telepath" }, "planet").length).toBeGreaterThan(0);
   });
 });

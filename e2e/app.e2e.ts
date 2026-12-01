@@ -93,6 +93,23 @@ test("load game data, import saves, read planets, a battle and a species", async
   await page.screenshot({ path: join(SHOTS, "2-planets.png") });
   await page.getByRole("tab", { name: "Population" }).click();
   await page.screenshot({ path: join(SHOTS, "3-population.png") });
+  // Jobs & species: jobs with their icons; species opened onto planets and jobs; a planet's
+  // jobs and species as two lists.
+  await page.getByRole("tab", { name: "Jobs & species" }).click();
+  await expect(page.locator(".wf-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".wf-table tbody img.gicon").first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, "3b-jobs.png") });
+  await page.getByRole("radio", { name: "Species", exact: true }).click();
+  await page.locator(".wf-table .caret").first().click();
+  await page.locator(".wf-table tr.sub .caret").first().click();
+  await expect(page.locator(".wf-table tr.sub.d2").first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, "3c-species.png") });
+  await page.getByRole("radio", { name: "Planets", exact: true }).click();
+  await page.locator(".wf-table .caret").first().click();
+  await expect(page.locator(".wf-list").first()).toBeVisible();
+  await page.locator(".wf-table tr.sub .caret").first().click();
+  await page.screenshot({ path: join(SHOTS, "3d-planet-lists.png") });
+  await page.getByRole("radio", { name: "Jobs", exact: true }).click();
   await page.getByRole("tab", { name: "Land & resources" }).click();
   await page.screenshot({ path: join(SHOTS, "4-land.png") });
   await page.getByRole("tab", { name: "Output" }).click();

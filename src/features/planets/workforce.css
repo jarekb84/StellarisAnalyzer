@@ -1,0 +1,42 @@
+/* The Jobs & species tab: a tree on the planet table's styles. */
+.wf-table .pcol {
+  min-width: 260px;
+}
+.wf-table tr.sub td {
+  background: var(--panel-2);
+  font-size: 13px;
+}
+.wf-table tr.sub.d2 td {
+  font-size: 12px;
+}
+.wf-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wf-auto {
+  font-style: italic;
+}
+/* A row naming the list below it ("Jobs", "Species"). */
+.wf-list {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.wf-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.wf-find {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}

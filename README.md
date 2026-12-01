@@ -19,6 +19,13 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   orders them by its totals. Planets go A–Z until a column is sorted.
 - **Population:** estimated max colony size (pops at which housing runs out), fill, growth (hover for causes), open jobs by stratum, idle robots, organic /
   robot / machine pops, main species.
+- **Jobs & species:** rows of jobs, species or planets, each opening onto the other two in the
+  order you pick: a job's planets then who works it there, a species' planets then its jobs (or its
+  jobs then where), a planet's jobs and its species as two lists. Each row has its pops (workers,
+  for a job) with change and sparkline, its share of the rows beside it with a bar, jobs, open
+  jobs, idle pops, **job efficiency** (bonus workforce from traits, buildings and technologies),
+  and what it's mostly made of ("Enforcer 100%"). Find a row by name. How many telepaths do you
+  have, and where? Rows: Jobs, then find "telep".
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
   other districts, zones in place, strategic resources, other deposit bonuses.
 - **Output:** each planet's monthly **production**, **consumption** (upkeep) or **net**, one sortable
@@ -88,9 +95,12 @@ can't show:
     heading names every level.
 - **Weapons show their slot** (S, M, L, X, T for titan, G for torpedo, P for point defense, H for
   hangar) beside their damage type.
-- **Cells read four ways**: damage, % of the column (a weapon's part of all hull damage), % of all
-  damage, or efficiency. **Colour** shows effectiveness by default (green: the weapon suits that
-  layer, red: it doesn't, none near 100%), or damage heat, or nothing. Hover a cell for all four.
+- **Cells read six ways**: damage with its % of the column beside it (the default), damage with
+  its % of all damage, damage alone, % of the column (a weapon's part of all hull damage), % of all
+  damage, or efficiency. The two numbers line up as columns. **Bars** puts a share bar under every
+  damage cell, so the big ones stand out. **Colour** shows effectiveness by default (green: the
+  weapon suits that layer, red: it doesn't, none near 100%), or damage heat, or nothing. Hover a
+  cell for every reading. All three choices are remembered.
 - **Hit / dodged / missed** per weapon, and **point-defense interception** of their missiles.
 - **Enemy classes and fleets.** Class names and hulls only, never loadouts; their weapons are shown
   for their whole side and per fleet as damage, never per class.
