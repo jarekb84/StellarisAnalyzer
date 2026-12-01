@@ -1,28 +1,18 @@
 // Cells shared by the battle tables: a damage cell that reads as damage, share of its
-// column, share of all, or efficiency, tinted by effectiveness or damage heat; shot cells.
+// column, share of all, both, or efficiency, tinted by effectiveness or damage heat, with a
+// share bar on request; shot cells.
 // A value split off a recorded total shows in italics with estimates on, and blank without.
 import type { CSSProperties } from "react";
 import { Segmented } from "@/app/Segmented";
 import { CellBar } from "@/app/tree";
 import type { Damage, Shots } from "./analysis";
-import { cellValue, type Show } from "./cellValue";
+import { cellValue, SHOWS, type Show } from "./cellValue";
 import { HIDDEN_TIP, type Known } from "./estimates";
 import { LAYER_LABEL, num, pct } from "./format";
 import { effLevel } from "./signals";
 import { LAYERS, type Layer } from "./types";
 
 export type Colour = "eff" | "heat" | "none";
-
-const SHOWS: [Show, string, string][] = [
-  ["raw", "Damage", "Damage dealt"],
-  [
-    "col",
-    "% of column",
-    "Share of the column: this row's part of all hull (or armor, shields) damage",
-  ],
-  ["all", "% of all", "Share of all damage, every layer together"],
-  ["eff", "Efficiency", "Damage ÷ the weapon's base damage on that layer (100%: neutral)"],
-];
 
 const COLOURS: [Colour, string, string][] = [
   [
@@ -37,6 +27,8 @@ const COLOURS: [Colour, string, string][] = [
 export interface CellOpts {
   show: Show;
   colour: Colour;
+  /** A share bar under each damage cell. */
+  bars: boolean;
 }
 
 /** What a table's cells are measured against: column totals, the grand total, the peak cell. */
@@ -82,8 +74,11 @@ export function DmgCell({
   ]
     .filter(Boolean)
     .join(" · ");
-  const { main } = cellValue(opts.show, dealt, col, scale.grand, eff);
+  const v = cellValue(opts.show, dealt, col, scale.grand, eff);
+  const bar = opts.bars && !strong ? v.bar : undefined;
   let cls = known === "estimated" ? "n dmg est" : "n dmg";
+  if (v.share !== undefined) cls += " dmg2";
+  if (bar !== undefined) cls += " bar-cell";
   let style: CSSProperties | undefined;
   if (opts.colour === "eff" && layer) {
     const level = effLevel(eff);
@@ -94,7 +89,9 @@ export function DmgCell({
   }
   return (
     <Tag className={cls} style={style} title={title}>
-      {main}
+      {v.main}
+      {v.share !== undefined && <span className="dshare">{v.share}</span>}
+      {bar !== undefined && <CellBar value={bar} />}
     </Tag>
   );
 }
@@ -160,6 +157,22 @@ export function CellOptions({ opts, set }: { opts: CellOpts; set: (o: CellOpts) 
         options={SHOWS}
         onChange={(show) => set({ ...opts, show })}
       />
+      <label
+        className={`check-toggle ${opts.bars && opts.show !== "eff" ? "on" : ""}`}
+        title={
+          opts.show === "eff"
+            ? "Efficiency isn't a share of anything, so it has no bar"
+            : "A bar under each damage cell, as long as its share of the column (of all damage with % of all)"
+        }
+      >
+        <input
+          type="checkbox"
+          checked={opts.bars}
+          disabled={opts.show === "eff"}
+          onChange={(e) => set({ ...opts, bars: e.target.checked })}
+        />
+        Bars
+      </label>
       <Segmented
         label="Colour"
         value={opts.colour}

@@ -187,6 +187,13 @@ test("load game data, import saves, read planets, a battle and a species", async
   // The content pane scrolls on its own; a tall window shows the whole section.
   await page.setViewportSize({ width: 1600, height: 3000 });
   await damage.screenshot({ path: join(SHOTS, "7b-our-weapons.png") });
+  // Damage with its share of the column beside it, and a share bar under each cell.
+  await damage.getByRole("radio", { name: "Damage + % col" }).click();
+  await damage.getByRole("checkbox", { name: "Bars" }).check();
+  await expect(
+    damage.locator(".weapons tbody tr").first().locator(".dshare").first(),
+  ).toBeVisible();
+  await damage.screenshot({ path: join(SHOTS, "7f-damage-share-bars.png") });
   await page.setViewportSize({ width: 1600, height: 1000 });
   await damage.getByRole("radio", { name: "Damage", exact: true }).click();
   // Their weapons by fleet.

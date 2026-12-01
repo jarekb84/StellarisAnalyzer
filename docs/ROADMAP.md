@@ -61,6 +61,8 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Point at a group (slice or row) to light up what it makes most of; pick a resource to light up who makes most of it; click pins          | `linked`, `makersOf` in `allocation.ts`      |
 | The empire's balance as the top bar's tooltip has it: Produced, Consumed, Trades, and its lines (Jobs, Starbases, …) under a caret       | `empireFlow.ts`, `tooltipLine`               |
 | Battle damage values line up under their Hull / Armor / Shields / Total headers                                                          | `battles/cells.tsx`                          |
+| Damage and its share side by side ("Damage + % col", "Damage + % all"), lined up as two columns, blank when nothing was dealt; the default | `cellValue.ts`, Show |
+| A remembered Bars switch: a share bar under every damage cell, so big numbers stand out at a glance                                  | `CellBar` in `app/tree.tsx`, `cells.tsx` |
 
 ## Deferred
 

@@ -217,6 +217,35 @@ ul.insights li {
 .tree-table th.dmg {
   min-width: 72px;
 }
+/* Damage with its share beside it: the share keeps a fixed width so both line up as columns. */
+.dshare {
+  display: inline-block;
+  min-width: 4.4ch;
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+.tree-table td.dmg2,
+.tree-table th.dmg2 {
+  min-width: 108px;
+}
+.check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.check-toggle.on {
+  color: var(--text);
+}
+.check-toggle:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 /* A row naming the list below it ("On their ships"), and how a child row relates to its parent. */
 .rel {
   font-weight: 600;

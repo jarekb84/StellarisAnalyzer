@@ -97,12 +97,14 @@ export function CombatSections({
   single: boolean;
   estimates: boolean;
 }) {
-  const [show, setShow] = useStoredState<Show>("battleShow", "raw");
+  const [show, setShow] = useStoredState<Show>("battleShow", "rawCol");
   const [colour, setColour] = useStoredState<Colour>("battleColour", "eff");
-  const opts: CellOpts = { show, colour };
+  const [bars, setBars] = useStoredState<"on" | "off">("battleBars", "off");
+  const opts: CellOpts = { show, colour, bars: bars === "on" };
   const setOpts = (o: CellOpts) => {
     setShow(o.show);
     setColour(o.colour);
+    setBars(o.bars ? "on" : "off");
   };
   const props = { view, ...combat, opts, setOpts, single, estimates };
   return (
