@@ -6,6 +6,7 @@ const LOC_LINE = /^\s*([\w.-]+):\d*\s*"(.*)"/gm;
 const COLOR = /§[A-Za-z!]/g;
 const ICON = /£[^£]*£/g;
 const REF = /\$([\w.-]+)\$/g;
+const HAS_REF = /\$[\w.-]+\$/;
 
 export function parseLocFile(text: string, into: Map<string, string>): void {
   for (const m of text.matchAll(LOC_LINE)) into.set(m[1] as string, m[2] as string);
@@ -39,7 +40,8 @@ export function renderName(loc: Loc, value: PdxValue | undefined): string {
     const name = entry.str("key");
     if (name !== undefined) variables.set(name, renderName(loc, entry.get("value")));
   }
-  const template = loc.get(key);
+  // A key can be its own template: a species named `$affix$$base$` with affix "Ultra-".
+  const template = loc.get(key) ?? (HAS_REF.test(key) ? key : undefined);
   if (key.startsWith("%") || template === undefined) {
     if (variables.size) return [...variables.values()].filter((v) => v && v !== "?").join(" ");
     return localise(loc, key);
