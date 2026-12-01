@@ -121,11 +121,6 @@ export function breakdown(
   return nodes.sort(byWeight);
 }
 
-/** Every key in a tree, for "expand all". */
-export function allKeys(nodes: { key: string; children: { key: string }[] }[]): string[] {
-  return nodes.flatMap((n) => [n.key, ...allKeys(n.children as typeof nodes)]);
-}
-
 export interface ForceNode {
   key: string;
   level: "side" | "fleet" | "design";

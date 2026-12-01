@@ -1,13 +1,14 @@
 // The summary: each side, then its fleets, then their ships. Ships, losses, power, what each
 // dealt and took, and how much of the enemy's fire it drew. Click a row to drill in.
+
 import { Fragment, type ReactNode } from "react";
+import { ExpandAll, TreeCell, useExpansion } from "@/app/tree";
 import { type CombatView, type Damage, lostIn, shipsIn } from "./analysis";
 import { type ForceNode, forceSummary, type Side } from "./breakdown";
 import { HIDDEN_TIP, type Known, known } from "./estimates";
 import { LAYER_LABEL, num, pct } from "./format";
 import { RowLabel } from "./labels";
 import type { Parts } from "./parts";
-import { ExpandAll, TreeCell, useExpansion } from "./TreeTable";
 import { type FleetRecord, LAYERS, type PowerSnapshot } from "./types";
 
 const layersTitle = (d: Damage) =>

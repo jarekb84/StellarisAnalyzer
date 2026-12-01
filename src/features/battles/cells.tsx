@@ -2,6 +2,8 @@
 // column, share of all, or efficiency, tinted by effectiveness or damage heat; shot cells.
 // A value split off a recorded total shows in italics with estimates on, and blank without.
 import type { CSSProperties } from "react";
+import { Segmented } from "@/app/Segmented";
+import { CellBar } from "@/app/tree";
 import type { Damage, Shots } from "./analysis";
 import { HIDDEN_TIP, type Known } from "./estimates";
 import { LAYER_LABEL, num, pct } from "./format";
@@ -148,47 +150,10 @@ export function ShareBar({
   if (!(value > 0.0005)) return <Tag className="n share" />;
   if (known === "hidden") return <Tag className="n share" title={HIDDEN_TIP} />;
   return (
-    <Tag className={known === "estimated" ? "n share est" : "n share"}>
-      <div className="bar" style={{ width: `${Math.min(value * 100, 100).toFixed(1)}%` }} />
+    <Tag className={known === "estimated" ? "n share bar-cell est" : "n share bar-cell"}>
+      <CellBar value={value} />
       <span>{pct(value)}</span>
     </Tag>
-  );
-}
-
-/** A quiet segmented control. Disabled options keep their place and say why in the tooltip. */
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  value: T;
-  options: [T, string, string][];
-  onChange: (v: T) => void;
-  disabled?: Partial<Record<T, string>>;
-}) {
-  return (
-    <span className="seg-ctl">
-      <span className="seg-label">{label}</span>
-      <span className="modes" role="radiogroup" aria-label={label}>
-        {options.map(([v, text, title]) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={value === v}
-            className={value === v ? "on" : ""}
-            title={disabled?.[v] ?? title}
-            disabled={!!disabled?.[v]}
-            onClick={() => onChange(v)}
-          >
-            {text}
-          </button>
-        ))}
-      </span>
-    </span>
   );
 }
 

@@ -98,19 +98,7 @@
   color: #9fe3b0;
 }
 td.share {
-  position: relative;
   min-width: 90px;
-}
-td.share .bar {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  height: 4px;
-  margin-top: 9px;
-  background: var(--accent);
-  opacity: 0.6;
-  border-radius: 2px;
-  max-width: calc(100% - 16px);
 }
 .strip-cap {
   font-size: 12px;
@@ -205,31 +193,6 @@ ul.insights li {
   border-left: 4px solid var(--accent);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin: 6px 0 8px;
-}
-.seg-ctl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-.seg-label {
-  color: var(--muted);
-}
-.seg-ctl .modes button {
-  flex: none;
-  padding: 3px 10px;
-  white-space: nowrap;
-}
-.seg-ctl .modes button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
 .legend i {
   display: inline-block;
   width: 10px;
@@ -239,30 +202,7 @@ ul.insights li {
   border-radius: 2px;
 }
 
-/* Tree rows: a caret, an indent per level, quieter sub-rows. */
-.tree-cell {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.caret {
-  display: inline-block;
-  width: 18px;
-  padding: 0;
-  margin-right: 4px;
-  border: none;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
-  cursor: pointer;
-}
-span.caret {
-  cursor: default;
-}
-.caret:hover {
-  color: var(--accent);
-}
+/* Quieter sub-rows. */
 .tree-table tr.sub {
   background: var(--panel-2);
   font-size: 13px;
@@ -305,10 +245,6 @@ span.caret {
 }
 .unplaced {
   font-style: italic;
-}
-.expand-all {
-  margin-left: 8px;
-  font-weight: normal;
 }
 
 /* Effectiveness against the layer: only clear strengths and weaknesses get a tint. */

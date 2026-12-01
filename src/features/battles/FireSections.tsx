@@ -3,9 +3,10 @@
 // ships and the fire they took, by ship, weapon or fleet. Controls sit right above the table they
 // change; each child row says how it relates to its parent ("hit by", "hit").
 import { useStoredState } from "@/app/prefs";
+import { Segmented } from "@/app/Segmented";
 import { type CombatView, layerShares, lostIn, shipsIn } from "./analysis";
 import { type BreakdownNode, breakdown, groupKeys, type Level, type Side } from "./breakdown";
-import { CellOptions, type CellOpts, Segmented } from "./cells";
+import { CellOptions, type CellOpts } from "./cells";
 import { pct } from "./format";
 import { defenseInsights, offenseInsights } from "./insights";
 import { RowLabel } from "./labels";

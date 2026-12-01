@@ -1,0 +1,26 @@
+/* Controls right above the table they change, and the segmented control. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 6px 0 8px;
+}
+.seg-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.seg-label {
+  color: var(--muted);
+}
+.seg-ctl .modes button {
+  flex: none;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.seg-ctl .modes button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

@@ -1,91 +1,14 @@
 // An expandable tree of damage rows: a group (weapon, ship, fleet) and the levels below it,
 // with hull / armor / shields cells, share, and hit / dodge / miss rates.
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode } from "react";
+import { ExpandAll, TreeCell, useExpansion } from "@/app/tree";
 import { Damage, Shots } from "./analysis";
-import { allKeys, type BreakdownNode } from "./breakdown";
+import type { BreakdownNode } from "./breakdown";
 import { type CellOpts, DmgCell, type Scale, ShareBar, ShotCells, scaleOf } from "./cells";
 import { known } from "./estimates";
 import { LAYER_ICON, LAYER_LABEL, num } from "./format";
 import { StatIcon } from "./icons";
 import { LAYERS } from "./types";
-
-export interface Expansion {
-  open: Set<string>;
-  toggle: (key: string) => void;
-  setAll: (keys: string[]) => void;
-}
-
-export function useExpansion(): Expansion {
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
-  return {
-    open,
-    toggle: (key) =>
-      setOpen((prev) => {
-        const next = new Set(prev);
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        return next;
-      }),
-    setAll: (keys) => setOpen(new Set(keys)),
-  };
-}
-
-/** Expand every level, or fold back to the top. */
-export function ExpandAll({
-  nodes,
-  x,
-}: {
-  nodes: { key: string; children: { key: string }[] }[];
-  x: Expansion;
-}) {
-  if (!nodes.some((n) => n.children.length)) return null;
-  // Only this tree's rows count: switching side or grouping leaves the old tree's keys behind.
-  const keys = allKeys(nodes);
-  const any = keys.some((k) => x.open.has(k));
-  return (
-    <button
-      type="button"
-      className="link small expand-all"
-      onClick={() => x.setAll(any ? [] : allKeys(nodes))}
-    >
-      {any ? "Collapse all" : "Expand all"}
-    </button>
-  );
-}
-
-/** The caret and indent of a tree row's first cell. */
-export function TreeCell({
-  depth,
-  open,
-  hasChildren,
-  onToggle,
-  children,
-}: {
-  depth: number;
-  open: boolean;
-  hasChildren: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <span className="tree-cell" style={{ paddingLeft: depth * 18 }}>
-      {hasChildren ? (
-        <button
-          type="button"
-          className="caret"
-          aria-expanded={open}
-          aria-label={open ? "Collapse" : "Expand"}
-          onClick={onToggle}
-        >
-          {open ? "▾" : "▸"}
-        </button>
-      ) : (
-        <span className="caret" />
-      )}
-      {children}
-    </span>
-  );
-}
 
 export interface TreeTableProps {
   nodes: BreakdownNode[];
