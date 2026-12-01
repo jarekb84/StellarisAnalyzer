@@ -4,7 +4,7 @@ import { localise, renderName } from "@/gamedata/loc";
 import { categoryChain } from "@/gamedata/planets";
 import type { PdxNode } from "@/parse/pdx";
 import { type Context, ids, round } from "./readContext";
-import type { JobBaseRow, JobRow, PopGroupRow } from "./types";
+import type { JobBaseRow, JobRow, PopGroupRow, SpeciesRow } from "./types";
 
 function speciesKind(cls: string | undefined): PopGroupRow["kind"] {
   if (cls === "ROBOT") return "robot";
@@ -69,6 +69,7 @@ export function jobBase(ctx: Context, jobs: JobRow[]): JobBaseRow[] {
 
 export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work: Occupation } {
   const table = ctx.gs.table("pop_jobs");
+  const groups = ctx.gs.table("pop_groups");
   const jobs: JobRow[] = [];
   const work: Occupation = { employed: new Map(), idle: new Map(), placed: new Map() };
   const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) ?? 0) + n);
@@ -79,10 +80,14 @@ export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work:
     // Placeholder jobs (civilian, unemployment, assimilation, purge…) have no capacity.
     const max = job.num("max_workforce");
     const into = max >= 0 ? work.employed : IDLE_JOB.test(type) ? work.idle : null;
+    const workers: Record<string, number> = {};
     for (const entry of job.node("pop_groups")?.nodes() ?? []) {
       const group = entry.str("pop_group") ?? "";
-      add(work.placed, group, entry.num("amount"));
-      if (into) add(into, group, entry.num("amount"));
+      const amount = entry.num("amount");
+      add(work.placed, group, amount);
+      if (into) add(into, group, amount);
+      const species = groups.get(group)?.node("key")?.str("species");
+      if (species && amount > 0) workers[species] = (workers[species] ?? 0) + Math.round(amount);
     }
     if (max < 0 || (max === 0 && job.num("workforce") <= 0)) continue;
     jobs.push({
@@ -91,8 +96,31 @@ export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work:
       stratum: ctx.data.jobs.get(type) ?? "",
       filled: Math.max(0, Math.round(job.num("workforce"))),
       max: Math.round(max),
+      bonus: Math.max(0, Math.round(job.num("bonus_workforce"))),
+      workers,
+      automated: Math.max(0, Math.round(job.num("automated_workforce"))),
     });
   }
   jobs.sort((a, b) => b.max - a.max);
   return { jobs, work };
+}
+
+/** The species behind some pop groups, with their traits named. */
+export function readSpecies(ctx: Context, speciesIds: Iterable<string>): SpeciesRow[] {
+  const out: SpeciesRow[] = [];
+  for (const id of new Set(speciesIds)) {
+    const sp = ctx.species.get(id);
+    if (!sp) continue;
+    const traits = (sp.node("traits")?.entries ?? [])
+      .filter(([k, v]) => k === "trait" && typeof v === "string")
+      .map(([, v]) => ({ key: v as string, name: localise(ctx.loc, v as string) }));
+    out.push({
+      id,
+      name: renderName(ctx.loc, sp.get("name")),
+      kind: speciesKind(sp.str("class")),
+      portrait: sp.str("portrait") ?? "",
+      traits,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }

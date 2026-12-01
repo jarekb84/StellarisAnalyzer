@@ -19,6 +19,7 @@ export async function storePlanets(
     resourceNames: extract.resourceNames,
     strategic: extract.strategic,
     budget: extract.budget,
+    species: extract.species,
   });
   return extract.planets.length;
 }

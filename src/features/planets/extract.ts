@@ -19,14 +19,15 @@ import type { PdxNode } from "@/parse/pdx";
 import { extractBudget } from "./budget";
 import { type Context, counts, ids, round } from "./readContext";
 import { readDeposits, readDistricts } from "./readLand";
-import { jobBase, readGroups, readJobs } from "./readPops";
-import type { BudgetRow, PlanetRecord } from "./types";
+import { jobBase, readGroups, readJobs, readSpecies } from "./readPops";
+import type { BudgetRow, PlanetRecord, SpeciesRow } from "./types";
 
 export interface PlanetExtract {
   planets: PlanetRecord[];
   resourceNames: Record<string, string>;
   strategic: string[];
   budget: BudgetRow[];
+  species: SpeciesRow[];
 }
 
 export interface PlanetOptions {
@@ -132,7 +133,8 @@ function readColony(
 export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtract {
   const player = gs.playerCountry();
   const colonies = gs.table("colony");
-  if (player === null) return { planets: [], resourceNames: {}, strategic: [], budget: [] };
+  if (player === null)
+    return { planets: [], resourceNames: {}, strategic: [], budget: [], species: [] };
 
   const sectorBySystem: Context["sectorBySystem"] = new Map();
   const sectors = gs.table("sectors");
@@ -182,5 +184,9 @@ export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtrac
     for (const k of [...Object.keys(b.income), ...Object.keys(b.expenses)]) name(k);
   for (const r of opts.planets.resources) name(r.key);
   const strategic = opts.planets.resources.filter(isStrategic).map((r) => r.key);
-  return { planets, resourceNames, strategic, budget };
+  const species = readSpecies(
+    ctx,
+    planets.flatMap((p) => p.groups.map((g) => g.speciesId)),
+  );
+  return { planets, resourceNames, strategic, budget, species };
 }

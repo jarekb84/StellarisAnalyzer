@@ -26,6 +26,26 @@ export interface JobRow {
   stratum: string;
   filled: number;
   max: number;
+  /**
+   * Bonus workforce: what the workers make beyond their numbers, from job efficiency (species
+   * traits, buildings, technologies, edicts). Output goes with filled + bonus. Missing before
+   * extract version 9.
+   */
+  bonus?: number;
+  /** Workers by species id. Missing before extract version 9. */
+  workers?: Record<string, number>;
+  /** Workforce from automation rather than pops: filled = workers + automated. Since version 9. */
+  automated?: number;
+}
+
+/** A species with pops on the player's planets. */
+export interface SpeciesRow {
+  id: string;
+  name: string;
+  kind: PopGroupRow["kind"];
+  /** Its portrait key (`psionic_08`), for a picture some day. */
+  portrait: string;
+  traits: { key: string; name: string }[];
 }
 
 export interface DistrictRow {
@@ -157,6 +177,8 @@ export interface PlanetSnapshot {
   strategic: string[];
   /** The empire's budget that month. Missing before extract version 7. */
   budget?: BudgetRow[];
+  /** Every species with pops on the player's planets. Missing before extract version 9. */
+  species?: SpeciesRow[];
 }
 
 /** What the player intends a planet to become. Edited in the app, never read from the save. */

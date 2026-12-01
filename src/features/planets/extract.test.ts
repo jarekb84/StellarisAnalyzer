@@ -111,4 +111,26 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
       "Monthly Trades",
     );
   });
+
+  it("reads who works each job, its bonus workforce, and each species' traits", () => {
+    const s = save as { path: string; folder: string };
+    const text = readSaveText(readFileSync(s.path));
+    const { planets, species } = extractSave(text, {
+      playthroughId: s.folder,
+      saveName: "t",
+      game,
+    }).planets;
+    const jobs = planets.flatMap((p) => p.jobs);
+    // A job's workers by species, plus automation, add up to its filled workforce.
+    for (const j of jobs) {
+      const sum = Object.values(j.workers ?? {}).reduce((a, b) => a + b, j.automated ?? 0);
+      expect(Math.abs(sum - j.filled)).toBeLessThanOrEqual(1);
+    }
+    expect(jobs.some((j) => (j.bonus ?? 0) > 0)).toBe(true);
+    const ids = new Set(planets.flatMap((p) => p.groups.map((g) => g.speciesId)));
+    expect(species.map((x) => x.id).sort()).toEqual([...ids].sort());
+    const traits = species.flatMap((x) => x.traits);
+    expect(traits.length).toBeGreaterThan(0);
+    expect(traits.every((t) => t.name && !t.name.startsWith("trait_"))).toBe(true);
+  });
 });

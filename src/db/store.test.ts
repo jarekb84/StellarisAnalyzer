@@ -41,7 +41,7 @@ function battle(over: Partial<BattleRecord> & { id: string; playthroughId: strin
 const extract = (date: string, battles: BattleRecord[]): SaveExtract => ({
   meta: { name: "Commonwealth of Man", date, version: "v4.5.2" },
   battles: { records: battles, power: { "12": 340 }, loadouts: [] },
-  planets: { planets: [], resourceNames: {}, strategic: [], budget: [] },
+  planets: { planets: [], resourceNames: {}, strategic: [], budget: [], species: [] },
   leaders: { leaders: [] },
 });
 
@@ -120,6 +120,7 @@ describe("planets", () => {
         resourceNames: {},
         strategic: [],
         budget: [{ category: "ships", name: "Ships", income: {}, expenses: { energy: 50 } }],
+        species: [],
       },
       leaders: {
         leaders: [{ leaderId: "5", name: "Ada", post: "governor", colonyId: "7" } as LeaderRecord],

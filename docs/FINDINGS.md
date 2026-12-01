@@ -94,6 +94,9 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 | System, sector               | `planet.coordinate.origin` → `galactic_object[id]`; the sector whose `systems` lists it (`sectors[id]`, `owner`, `local_capital` = a colony id)         |
 | Governors                    | `colony.governor` → `leaders[id].name.full_names`. The sector governor is the governor of the sector's `local_capital` colony.                          |
 | Robots and machines          | `species_db[id].class` = `ROBOT` / `MACHINE`                                                                                                            |
+| Who works a job             | `pop_jobs[id].pop_groups { pop_group amount }` → `pop_groups[id].key.species`; plus `automated_workforce` (automation, no pops)                         |
+| Job efficiency               | `pop_jobs[id].bonus_workforce`: workforce the job's workers add beyond their numbers (see below)                                                       |
+| Species traits, portrait     | `species_db[id].traits { trait="trait_…" … }`, `portrait` (`psionic_08`)                                                                                |
 
 ### What the numbers mean
 
@@ -114,6 +117,15 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   (3 for city and rural specializations, 6 for the government zone). Open slots = slots − the
   zone's `buildings`.
 - **Open jobs.** `max_workforce − workforce`, summed over real jobs.
+- **Who works a job.** A real job's `pop_groups` amounts plus its `automated_workforce` add up to
+  its `workforce` (on a 2440s save, 1,300 of a 2,600 physicist workforce was automated). Placeholder
+  jobs can be off by one.
+- **Job efficiency is bonus workforce.** 4.0 has no per-pop output multiplier: efficiency modifiers
+  (`<job>_jobs_bonus_workforce_mult`, `pop_<job>_bonus_workforce_mult`,
+  `pop_cat_<stratum>_bonus_workforce_mult`, `pop_bonus_workforce_mult`) give a job
+  `bonus_workforce`, and it produces as if it had `workforce + bonus_workforce`. Miners at 200
+  workforce had 283 bonus; physicists at 88, 11. The save keeps the total per job, not per species
+  or source.
 - **Logistic growth.** The defines (`NPop`, `LOGISTIC_POP_GROWTH_*`) grow pops on a logistic curve
   against a carrying capacity ("Colony Capacity", modifier `planet_carry_cap_add`) that isn't
   stored in the save. The app colours fill around 50% and shows the actual monthly change.
