@@ -47,6 +47,8 @@ export interface PlanetGameData {
   resources: ResourceInfo[];
   /** Zone key → what it takes, hosts, extracts and consumes. Missing in data loaded before zones. */
   zones?: Map<string, ZoneInfo>;
+  /** Job type → its icon's name in gfx/interface/icons/jobs (`job_<name>.dds`). Since 1.4.0. */
+  jobIcons?: Map<string, string>;
   /** Job type → its output. Missing in data loaded before governors. */
   jobOutput?: Map<string, JobOutput>;
   /**
@@ -64,6 +66,7 @@ export interface PlanetGameData {
 export const emptyPlanetGameData = (): PlanetGameData => ({
   deposits: new Map(),
   jobs: new Map(),
+  jobIcons: new Map(),
   resources: [],
   zones: new Map(),
   jobOutput: new Map(),
@@ -153,10 +156,15 @@ export function parseDeposits(
   }
 }
 
-/** Collect `job → category` from one common/pop_jobs/*.txt file. */
-export function parseJobs(text: string, into: Map<string, string>): void {
+/**
+ * Collect `job → category` from one common/pop_jobs/*.txt file, and `job → icon name`: the
+ * default swap's `icon` (`dystopian_telepath` → `telepath`), else the job's own key.
+ */
+export function parseJobs(text: string, into: Map<string, string>, icons?: Map<string, string>) {
   for (const [key, block] of parse(text).items()) {
-    if (block instanceof PdxNode) into.set(key, block.str("category") ?? "");
+    if (!(block instanceof PdxNode)) continue;
+    into.set(key, block.str("category") ?? "");
+    icons?.set(key, block.node("swappable_data")?.node("default")?.str("icon") ?? key);
   }
 }
 

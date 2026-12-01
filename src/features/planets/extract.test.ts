@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type GameData, readGameData } from "@/gamedata/load";
+import { type GameDataWithIcons, readGameData } from "@/gamedata/load";
 import { readSaveText } from "@/parse/gamestate";
 import { extractSave } from "@/parse/save";
 import { exists, GAME_DIR, NodeSource, newestSave } from "@/test/nodeSource";
@@ -13,7 +13,7 @@ import { exists, GAME_DIR, NodeSource, newestSave } from "@/test/nodeSource";
 const save = newestSave();
 
 describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () => {
-  let game: GameData;
+  let game: GameDataWithIcons;
 
   beforeAll(async () => {
     game = await readGameData(new NodeSource(GAME_DIR));
@@ -27,6 +27,9 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     expect(d.get("d_dust_desert")?.districts.district_generator).toBeGreaterThan(0);
     expect(d.get("d_fuming_bog")?.boosts).toContain("exotic_gases");
     expect(game.planets.jobs.get("foundry")).toBe("specialist");
+    expect(game.planets.jobIcons?.get("dystopian_telepath")).toBe("telepath");
+    expect(game.icons.has("job:telepath")).toBe(true);
+    expect(game.icons.has("job:dystopian_telepath")).toBe(true);
     expect(game.planets.jobOutput?.get("foundry")?.category).toBe("planet_metallurgists");
     expect(game.planets.jobOutput?.get("foundry")?.produces.alloys).toBeGreaterThan(0);
     expect(game.planets.jobOutput?.get("miner")?.produces.minerals).toBeGreaterThan(0);

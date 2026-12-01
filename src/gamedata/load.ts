@@ -158,6 +158,15 @@ export async function readGameData(
     if (m && image) icons.set(`district:${(m[1] as string).toLowerCase()}`, image);
   }
 
+  // Job icons go by their icon name: jobs/job_telepath.dds, as `job:<job type>`.
+  const byIcon = new Map<string, Rgba | null>();
+  for (const [job, icon] of planets.jobIcons ?? []) {
+    if (!byIcon.has(icon))
+      byIcon.set(icon, await decode(`gfx/interface/icons/jobs/job_${icon}.dds`));
+    const image = byIcon.get(icon);
+    if (image) icons.set(`job:${job}`, image);
+  }
+
   return { version, loc, components, planets, traits, icons, colours };
 }
 
@@ -196,9 +205,10 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
   await inlineScripts(source, "zones", scripts);
   await inlineScripts(source, "output", scripts);
   const jobs = new Map<string, string>();
+  const jobIcons = new Map<string, string>();
   const jobOutput = new Map<string, JobOutput>();
   for (const t of await readTexts(source, "common/pop_jobs")) {
-    parseJobs(t, jobs);
+    parseJobs(t, jobs, jobIcons);
     parseJobOutput(t, scripts, vars, jobOutput);
   }
   const categoryParents = new Map<string, string>();
@@ -210,5 +220,14 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
   const buildings = new Map<string, BuildingInfo>();
   for (const t of await readTexts(source, "common/buildings")) parseBuildings(t, buildings);
   linkZoneUpkeep(zones, buildings, new Set(resources.filter(isStrategic).map((r) => r.key)));
-  return { deposits, jobs, resources, zones, jobOutput, categoryParents, hiddenCategories };
+  return {
+    deposits,
+    jobs,
+    jobIcons,
+    resources,
+    zones,
+    jobOutput,
+    categoryParents,
+    hiddenCategories,
+  };
 }

@@ -94,8 +94,8 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 | System, sector               | `planet.coordinate.origin` → `galactic_object[id]`; the sector whose `systems` lists it (`sectors[id]`, `owner`, `local_capital` = a colony id)         |
 | Governors                    | `colony.governor` → `leaders[id].name.full_names`. The sector governor is the governor of the sector's `local_capital` colony.                          |
 | Robots and machines          | `species_db[id].class` = `ROBOT` / `MACHINE`                                                                                                            |
-| Who works a job             | `pop_jobs[id].pop_groups { pop_group amount }` → `pop_groups[id].key.species`; plus `automated_workforce` (automation, no pops)                         |
-| Job efficiency               | `pop_jobs[id].bonus_workforce`: workforce the job's workers add beyond their numbers (see below)                                                       |
+| Who works a job              | `pop_jobs[id].pop_groups { pop_group amount }` → `pop_groups[id].key.species`; plus `automated_workforce` (automation, no pops)                         |
+| Job efficiency               | `pop_jobs[id].bonus_workforce`: workforce the job's workers add beyond their numbers (see below)                                                        |
 | Species traits, portrait     | `species_db[id].traits { trait="trait_…" … }`, `portrait` (`psionic_08`)                                                                                |
 
 ### What the numbers mean
@@ -191,7 +191,12 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   factory, unity and trade → crystals.
 - **Icons.** Resources: `gfx/interface/icons/resources/<key>.dds`; districts:
   `gfx/interface/icons/districts/<type>.dds`; zones: the sprite in their `icon`; stats: `GFX_text_*`
-  sprites. All uncompressed 32-bit DDS.
+  sprites; jobs: `gfx/interface/icons/jobs/job_<name>.dds`, where the name is the job's
+  `swappable_data.default.icon` (`dystopian_telepath` → `telepath`) or else its key. All
+  uncompressed 32-bit DDS.
+- **Species pictures.** `species_db[id].portrait` names a portrait (`psionic_08`) in
+  `gfx/portraits/portraits`: an animated 3D model (`entity`) with texture files, so there's no
+  flat icon per species to show.
 
 ### Not recorded
 

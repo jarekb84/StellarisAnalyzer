@@ -1,5 +1,6 @@
 // The game's icons, decoded from the install in Setup and kept in IndexedDB. Every tool reads
-// them through this context: sprite names (GFX_text_crime), `res:<resource>` and `district:<type>`.
+// them through this context: sprite names (GFX_text_crime), `res:<resource>`, `district:<type>`
+// and `job:<job type>`.
 // Their colours (`res:minerals` → red) come the same way, for charts in the game's colours.
 import { useLiveQuery } from "dexie-react-hooks";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
