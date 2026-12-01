@@ -10,7 +10,7 @@
 // A slice reads the fact that answers it: one with both job and species uses workers, one with a
 // job uses job capacity (workers = filled), any other uses pop groups. Capacity, open jobs and
 // bonus workforce don't split by species, so they're blank in a slice that names one.
-import type { PlanetRecord, PlanetSnapshot, PopGroupRow } from "./types";
+import type { PlanetRecord, PlanetSnapshot, PopGroupRow, SpeciesRow } from "./types";
 
 export type Dim = "planet" | "job" | "species";
 export type Filter = Partial<Record<Dim, string>>;
@@ -21,7 +21,7 @@ const DIMS: Dim[] = ["planet", "job", "species"];
 export const AUTOMATED = "@automated";
 
 export interface Slice {
-  /** Pops: everyone in the slice, or the workers when it names a job. */
+  /** Pops: everyone in the slice, or the ones in it when it names a job (placeholder jobs too). */
   pops: number;
   /** Pops with no real job; null when the slice names a job. */
   idle: number | null;
@@ -34,6 +34,8 @@ export interface Slice {
 interface JobInfo {
   name: string;
   stratum: string;
+  /** Not a real job: it holds pops without one (civilian, unemployed, being assimilated…). */
+  placeholder: boolean;
 }
 
 interface SpeciesInfo {
@@ -87,6 +89,8 @@ interface Fact {
   pops: number;
   idle?: number;
   jobs?: number;
+  /** Workforce in real jobs (a placeholder job's pops aren't). */
+  filled?: number;
   bonus?: number;
 }
 
@@ -97,11 +101,25 @@ function* facts(planets: PlanetRecord[]): Generator<Fact> {
       yield { at: { planet, species: g.speciesId }, type: "groups", pops: g.pops, idle: g.idle };
     for (const j of p.jobs) {
       const at = { planet, job: j.type };
-      yield { at, type: "capacity", pops: j.filled, jobs: j.max, bonus: j.bonus ?? 0 };
+      yield {
+        at,
+        type: "capacity",
+        pops: j.filled,
+        jobs: j.max,
+        filled: j.filled,
+        bonus: j.bonus ?? 0,
+      };
       for (const [species, n] of Object.entries(j.workers ?? {}))
         yield { at: { ...at, species }, type: "workers", pops: n };
       if (j.automated)
         yield { at: { ...at, species: AUTOMATED }, type: "workers", pops: j.automated };
+    }
+    for (const j of p.placeholders ?? []) {
+      const at = { planet, job: j.type };
+      const pops = Object.values(j.workers).reduce((a, b) => a + b, 0);
+      yield { at, type: "capacity", pops };
+      for (const [species, n] of Object.entries(j.workers))
+        yield { at: { ...at, species }, type: "workers", pops: n };
     }
   }
 }
@@ -137,7 +155,7 @@ export function workIndex(planets: PlanetRecord[], splits = true): WorkIndex {
         if (own && s.idle !== null) s.idle += fact.idle ?? 0;
         if (capacity && s.jobs !== null) {
           s.jobs += fact.jobs ?? 0;
-          s.filled = (s.filled ?? 0) + fact.pops;
+          s.filled = (s.filled ?? 0) + (fact.filled ?? 0);
           s.bonus = (s.bonus ?? 0) + (fact.bonus ?? 0);
         }
       }
@@ -162,7 +180,10 @@ export function workIndex(planets: PlanetRecord[], splits = true): WorkIndex {
     [AUTOMATED, { name: "Automated", kind: "automated" }],
   ]);
   for (const p of planets) {
-    for (const j of p.jobs) jobs.set(j.type, { name: j.name, stratum: j.stratum });
+    for (const j of p.jobs)
+      jobs.set(j.type, { name: j.name, stratum: j.stratum, placeholder: false });
+    for (const j of p.placeholders ?? [])
+      jobs.set(j.type, { name: j.name, stratum: "", placeholder: true });
     for (const g of p.groups) species.set(g.speciesId, { name: g.species, kind: g.kind });
   }
   const hasWorkers = planets.some((p) => p.jobs.some((j) => j.workers));
@@ -262,4 +283,42 @@ export function pivotTree(ix: WorkIndex, levels: Level[], within: Filter = {}): 
     filter: within,
     children: values(dim, `${prefix}${dim}/`),
   }));
+}
+
+/** The best trait bonus among some species for a job, or among some jobs for a species. */
+function best(entries: [string, number][]): [string, number] | undefined {
+  return entries.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
+}
+
+/**
+ * What traits add to job efficiency, for the sort and the cell: a species in a job, its bonus
+ * there; a species, the job its traits suit best; a job, its best-suited species working it.
+ */
+export function traitFit(
+  ix: WorkIndex,
+  species: ReadonlyMap<string, SpeciesRow>,
+  f: Filter,
+): { id: string; dim: Dim; bonus: number; all: [string, number][] } | null {
+  if (f.species && f.job) {
+    const bonus = species.get(f.species)?.jobBonus?.[f.job] ?? 0;
+    return bonus ? { id: f.job, dim: "job", bonus, all: [] } : null;
+  }
+  if (f.species) {
+    const all = Object.entries(species.get(f.species)?.jobBonus ?? {})
+      .filter(([job]) => ix.jobs.has(job))
+      .sort((a, b) => b[1] - a[1]);
+    const top = best(all);
+    return top ? { id: top[0], dim: "job", bonus: top[1], all } : null;
+  }
+  if (f.job) {
+    const job = f.job;
+    const all = ix
+      .split(f, "species")
+      .map(([id]): [string, number] => [id, species.get(id)?.jobBonus?.[job] ?? 0])
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const top = best(all);
+    return top ? { id: top[0], dim: "species", bonus: top[1], all } : null;
+  }
+  return null;
 }

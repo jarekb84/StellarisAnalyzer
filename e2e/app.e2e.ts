@@ -104,6 +104,9 @@ test("load game data, import saves, read planets, a battle and a species", async
   await page.locator(".wf-table tr.sub .caret").first().click();
   await expect(page.locator(".wf-table tr.sub.d2").first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, "3c-species.png") });
+  // The open species stays open under the other order.
+  await page.getByRole("radio", { name: "Job ▸ planet" }).click();
+  await page.screenshot({ path: join(SHOTS, "3e-species-jobs.png") });
   await page.getByRole("radio", { name: "Planets", exact: true }).click();
   await page.locator(".wf-table .caret").first().click();
   await expect(page.locator(".wf-list").first()).toBeVisible();

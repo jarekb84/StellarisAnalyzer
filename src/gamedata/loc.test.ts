@@ -4,6 +4,8 @@ import { renderName } from "./loc";
 
 const loc = new Map([
   ["SPEC_Vurxac", "Torrent"],
+  ["SPEC_Pithok", "Pithok"],
+  ["High_", "High "],
   ["NAME_Sol", "Sol"],
 ]);
 
@@ -24,5 +26,16 @@ describe("renderName", () => {
       }
     }`;
     expect(nameOf(name)).toBe("Ultra-Torrent");
+  });
+
+  it("keeps the space a name part ends with", () => {
+    const name = `{
+      key="$affix$$base$"
+      variables={
+        { key="base" value={ key="SPEC_Pithok" } }
+        { key="affix" value={ key="High_" } }
+      }
+    }`;
+    expect(nameOf(name)).toBe("High Pithok");
   });
 });

@@ -24,8 +24,11 @@ on them instead of clicking through every planet or keeping a spreadsheet. It ha
   jobs then where), a planet's jobs and its species as two lists. Each row has its pops (workers,
   for a job) with change and sparkline, its share of the rows beside it with a bar, jobs, open
   jobs, idle pops, **job efficiency** (bonus workforce from traits, buildings and technologies),
-  and what it's mostly made of ("Enforcer 100%"). Find a row by name. How many telepaths do you
-  have, and where? Rows: Jobs, then find "telep".
+  what species **traits** add (a species in a job: its bonus there; a species: the job its traits
+  suit best; a job: its best-suited worker), and what it's mostly made of ("Enforcer 100%").
+  Pops without a real job show under their placeholder (Civilian, Undergoing Assimilation…) in
+  italics. Find a row by name. How many telepaths do you have, and where? Rows: Jobs, then find
+  "telep".
 - **Land & resources:** city, generator, mining and agriculture districts against the deposit cap,
   other districts, zones in place, strategic resources, other deposit bonuses.
 - **Output:** each planet's monthly **production**, **consumption** (upkeep) or **net**, one sortable

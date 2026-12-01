@@ -19,9 +19,17 @@ import {
   pivotTree,
   popsSeries,
   type Slice,
+  traitFit,
   type WorkIndex,
 } from "./workforce";
-import { DIM_NAME, MainCell, NodeLabel, nodeText } from "./workforceCells";
+import {
+  DIM_NAME,
+  MainCell,
+  NodeLabel,
+  nodeText,
+  SpeciesContext,
+  TraitCell,
+} from "./workforceCells";
 import "./workforce.css";
 
 const ROWS: [Dim, string, string][] = [
@@ -143,8 +151,14 @@ export function WorkforceView({
   open: (planetId: string) => void;
 }) {
   const [by, setBy] = useStoredState<Dim>("workRows", "job");
+  // Each kind of row remembers its own order.
+  const thenBy: Record<Dim, [string, (v: string) => void]> = {
+    job: useStoredState<string>("workThen:job", "planet"),
+    species: useStoredState<string>("workThen:species", "planet"),
+    planet: useStoredState<string>("workThen:planet", "both"),
+  };
   const options = THEN[by];
-  const [stored, setThen] = useStoredState<string>(`workThen:${by}`, options[0]?.[0] ?? "");
+  const [stored, setThen] = thenBy[by];
   const then = options.find((o) => o[0] === stored) ?? options[0];
   const levels = useMemo((): Level[] => [[by], ...(then?.[3] ?? [])], [by, then]);
   const [find, setFind] = useState("");
@@ -158,12 +172,18 @@ export function WorkforceView({
   const top = needle ? tree.filter((n) => nodeText(n, ix).toLowerCase().includes(needle)) : tree;
   const mains = (["job", "species", "planet"] as Dim[]).filter((d) => d !== by);
   const all = ix.get({});
+  const species = useMemo(
+    () => new Map((current.species ?? []).map((sp) => [sp.id, sp])),
+    [current],
+  );
+  const oldGameData = (current.species ?? []).some((sp) => !sp.jobBonus);
 
   const sortBy = (n: PivotNode): SortValue => {
     const s = ix.get(n.filter);
     if (!s) return -1;
     if (sort?.key === "pops" || sort?.key === "share") return s.pops;
     if (sort?.key === "name") return nodeText(n, ix);
+    if (sort?.key === "traits") return traitFit(ix, species, n.filter)?.bonus ?? -1;
     return COLS.find((c) => c.key === sort?.key)?.sort(s) ?? s.pops;
   };
 
@@ -202,6 +222,7 @@ export function WorkforceView({
                 {s && c.cell(s)}
               </td>
             ))}
+            <td>{s && <TraitCell ix={ix} filter={n.filter} />}</td>
             {mains.map((d) => (
               <td key={d}>{s && <MainCell ix={ix} filter={n.filter} dim={d} />}</td>
             ))}
@@ -238,6 +259,12 @@ export function WorkforceView({
           onChange={(e) => setFind(e.target.value)}
         />
       </div>
+      {oldGameData && (
+        <p className="notice">
+          What species traits add to each job needs newer game data: <a href="#setup">Setup</a> →
+          drop the Stellaris folder again, then <b>All new</b>.
+        </p>
+      )}
       {!ix.hasWorkers && (
         <p className="notice">
           Which species works which job is read from saves imported with version 1.4 or later: Setup
@@ -245,68 +272,77 @@ export function WorkforceView({
           empty.
         </p>
       )}
-      <div className="table-wrap">
-        <table className="planets wf-table">
-          <thead>
-            <tr>
-              <th className="pcol">
-                <SortButton sort={sort} col="name" onSort={() => toggleSort("name", false)}>
-                  {heading(by, levels.slice(1))}
-                </SortButton>
-                <ExpandAll nodes={top} x={x} />
-              </th>
-              <th
-                className="n"
-                colSpan={2}
-                title="Pops in the row; in a row that names a job, its workers (automation included)"
-              >
-                <SortButton sort={sort} col="pops" onSort={() => toggleSort("pops")}>
-                  <span className="th-icon">
-                    <GameIcon id="GFX_text_pops" title="Pops" />
-                    Pops
-                  </span>
-                </SortButton>
-              </th>
-              {head("share", "Share", "Its part of the rows beside it (of its parent row)")}
-              {COLS.map((c) =>
-                head(
-                  c.key,
-                  <span className="th-icon">
-                    {c.icon && <GameIcon id={c.icon} title={c.label} />}
-                    {c.label}
-                  </span>,
-                  c.title,
-                ),
-              )}
-              {mains.map((d) => (
-                <th
-                  key={d}
-                  title={`The ${DIM_NAME[d][0].toLowerCase()} with the most of the row's pops, its share, and how many others`}
-                >
-                  Mostly {DIM_NAME[d][0].toLowerCase()}
+      <SpeciesContext.Provider value={species}>
+        <div className="table-wrap">
+          <table className="planets wf-table">
+            <thead>
+              <tr>
+                <th className="pcol">
+                  <SortButton sort={sort} col="name" onSort={() => toggleSort("name", false)}>
+                    {heading(by, levels.slice(1))}
+                  </SortButton>
+                  <ExpandAll nodes={top} x={x} />
                 </th>
-              ))}
-            </tr>
-            {all && (
-              <tr className="totals">
-                <th className="pcol">All {by === "job" ? "jobs" : "pops"}</th>
-                <th className="n">{int(by === "job" ? all.filled : all.pops)}</th>
-                <th />
-                <th />
-                {COLS.map((c) => (
-                  <th key={c.key} className="n">
-                    {c.cell(all)}
+                <th
+                  className="n"
+                  colSpan={2}
+                  title="Pops in the row; in a row that names a job, its workers (automation included)"
+                >
+                  <SortButton sort={sort} col="pops" onSort={() => toggleSort("pops")}>
+                    <span className="th-icon">
+                      <GameIcon id="GFX_text_pops" title="Pops" />
+                      Pops
+                    </span>
+                  </SortButton>
+                </th>
+                {head("share", "Share", "Its part of the rows beside it (of its parent row)")}
+                {COLS.map((c) =>
+                  head(
+                    c.key,
+                    <span className="th-icon">
+                      {c.icon && <GameIcon id={c.icon} title={c.label} />}
+                      {c.label}
+                    </span>,
+                    c.title,
+                  ),
+                )}
+                {head(
+                  "traits",
+                  "Traits",
+                  "What species traits add to job efficiency, from the game's trait files (a trait's own modifier; not triggered ones, planet or technology bonuses). On a species in a job: its bonus there. On a species: the job its traits suit best. On a job: its best-suited species working it.",
+                  "",
+                )}
+                {mains.map((d) => (
+                  <th
+                    key={d}
+                    title={`The ${DIM_NAME[d][0].toLowerCase()} with the most of the row's pops, its share, and how many others`}
+                  >
+                    Mostly {DIM_NAME[d][0].toLowerCase()}
                   </th>
                 ))}
-                {mains.map((d) => (
-                  <th key={d} />
-                ))}
               </tr>
-            )}
-          </thead>
-          <tbody>{render(top, 0)}</tbody>
-        </table>
-      </div>
+              {all && (
+                <tr className="totals">
+                  <th className="pcol">All {by === "job" ? "jobs" : "pops"}</th>
+                  <th className="n">{int(by === "job" ? all.filled : all.pops)}</th>
+                  <th />
+                  <th />
+                  {COLS.map((c) => (
+                    <th key={c.key} className="n">
+                      {c.cell(all)}
+                    </th>
+                  ))}
+                  <th />
+                  {mains.map((d) => (
+                    <th key={d} />
+                  ))}
+                </tr>
+              )}
+            </thead>
+            <tbody>{render(top, 0)}</tbody>
+          </table>
+        </div>
+      </SpeciesContext.Provider>
       <p className="note muted small">
         Pops and jobs are in the planet view's units. A job's workers and its efficiency are
         recorded per planet; across planets they add up. Click a planet to open it.

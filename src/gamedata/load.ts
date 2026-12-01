@@ -17,6 +17,7 @@ import {
 } from "./planets";
 import type { FileSource } from "./source";
 import { parseSprites, type SpriteInfo } from "./sprites";
+import { parseTraitWorkforce, parseWorkforceAliases } from "./workforce";
 import {
   type BuildingInfo,
   linkZoneUpkeep,
@@ -220,6 +221,12 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
   const buildings = new Map<string, BuildingInfo>();
   for (const t of await readTexts(source, "common/buildings")) parseBuildings(t, buildings);
   linkZoneUpkeep(zones, buildings, new Set(resources.filter(isStrategic).map((r) => r.key)));
+  const traitWorkforce = new Map<string, Record<string, number>>();
+  for (const t of await readTexts(source, "common/traits"))
+    parseTraitWorkforce(t, vars, traitWorkforce);
+  const workforceAliases = new Map<string, string[]>();
+  for (const t of await readTexts(source, "common/static_modifiers"))
+    parseWorkforceAliases(t, workforceAliases);
   return {
     deposits,
     jobs,
@@ -229,5 +236,7 @@ async function readPlanetData(source: FileSource): Promise<PlanetGameData> {
     jobOutput,
     categoryParents,
     hiddenCategories,
+    traitWorkforce,
+    workforceAliases,
   };
 }

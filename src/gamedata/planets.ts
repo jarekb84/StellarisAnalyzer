@@ -61,6 +61,10 @@ export interface PlanetGameData {
    * resource tooltip skips them and names the first visible ancestor instead. Missing before 1.3.0.
    */
   hiddenCategories?: Set<string>;
+  /** Species trait → its job efficiency modifiers (`miner_jobs_bonus_workforce_mult`). Since 1.4.0. */
+  traitWorkforce?: Map<string, Record<string, number>>;
+  /** Static modifiers standing for several workforce modifiers. Since 1.4.0. */
+  workforceAliases?: Map<string, string[]>;
 }
 
 export const emptyPlanetGameData = (): PlanetGameData => ({
@@ -72,6 +76,8 @@ export const emptyPlanetGameData = (): PlanetGameData => ({
   jobOutput: new Map(),
   categoryParents: new Map(),
   hiddenCategories: new Set(),
+  traitWorkforce: new Map(),
+  workforceAliases: new Map(),
 });
 
 export const isStrategic = (r: ResourceInfo) => r.category === "strategic" || r.category === "rare";

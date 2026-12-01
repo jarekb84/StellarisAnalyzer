@@ -117,6 +117,10 @@ jobs say `planet=<id>`, but that id is the **colony's**.
   (3 for city and rural specializations, 6 for the government zone). Open slots = slots − the
   zone's `buildings`.
 - **Open jobs.** `max_workforce − workforce`, summed over real jobs.
+- **Where pops without a job are.** Placeholder jobs hold them by species, like real jobs:
+  `civilian` and `*_unemployment` (idle), `assimilation` (a whole species being assimilated:
+  38,425 pops on one 2470 save, a tenth of the empire), `maintenance_drone`, `disconnected_drone`,
+  `pre_sapient_*` and more.
 - **Who works a job.** A real job's `pop_groups` amounts plus its `automated_workforce` add up to
   its `workforce` (on a 2440s save, 1,300 of a 2,600 physicist workforce was automated). Placeholder
   jobs can be off by one.
@@ -176,6 +180,13 @@ jobs say `planet=<id>`, but that id is the **colony's**.
 - **Labs and strategic resources** (`common/buildings/05_research_buildings.txt`): physics labs
   cost volatile motes, biolabs (society) exotic gases, engineering facilities rare crystals.
 - **Job strata** come from `category` in `common/pop_jobs`.
+- **What species traits add to jobs.** A species trait's own `modifier` block (in `common/traits`,
+  the entries without a `leader_class`) holds keys like `miner_jobs_bonus_workforce_mult = 0.15`
+  (Industrious) or `worker_and_simple_drone_cat_bonus_workforce_mult = 0.025` (Strong). Those are
+  static modifiers (`common/static_modifiers/24_static_modifiers_jobs.txt`) standing for several
+  `pop_<job>_bonus_workforce_mult` or `pop_cat_<stratum>_bonus_workforce_mult` keys, each `= 1`.
+  A trait reaches a job through `pop_<job>_…`, `pop_cat_<its stratum>_…` or
+  `pop_bonus_workforce_mult`. Triggered trait modifiers aren't counted.
 - **Zones** (`common/zones`) are mostly `inline_script`s (`common/inline_scripts/zones/*`, with
   `$PARAM$`s); the app expands them. `zone_sets` says which district slot takes a zone (`urban`,
   `food`, `energy`, `minerals`, `habitat_*`); `included_building_sets` which buildings it hosts.

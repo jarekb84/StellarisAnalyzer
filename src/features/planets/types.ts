@@ -38,6 +38,16 @@ export interface JobRow {
   automated?: number;
 }
 
+/**
+ * A placeholder job: no capacity, it holds pops without a real job (civilian, unemployed, being
+ * assimilated, purged, livestock…). Its workers by species id.
+ */
+export interface PlaceholderJobRow {
+  type: string;
+  name: string;
+  workers: Record<string, number>;
+}
+
 /** A species with pops on the player's planets. */
 export interface SpeciesRow {
   id: string;
@@ -46,6 +56,11 @@ export interface SpeciesRow {
   /** Its portrait key (`psionic_08`), for a picture some day. */
   portrait: string;
   traits: { key: string; name: string }[];
+  /**
+   * Job type → what its traits add to that job's efficiency (0.15: +15%), for jobs on our planets
+   * it changes. Missing when the game data was loaded before 1.4.0.
+   */
+  jobBonus?: Record<string, number>;
 }
 
 export interface DistrictRow {
@@ -133,6 +148,8 @@ export interface PlanetRecord {
    * habitat rules aren't counted, so it can be below what's built.
    */
   maxDistricts: number;
+  /** Pops held in placeholder jobs, by job. Missing before extract version 9. */
+  placeholders?: PlaceholderJobRow[];
   zones: CountRow[];
   /** Every zone slot. Missing in snapshots imported before zones were read (extract version 3). */
   zoneSlots?: ZoneSlotRow[];

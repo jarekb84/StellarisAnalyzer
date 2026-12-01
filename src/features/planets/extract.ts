@@ -74,7 +74,7 @@ function readColony(
   const system = ctx.gs.table("galactic_object").get(systemId);
   const sector = ctx.sectorBySystem.get(systemId) ?? null;
   const capitalColony = sector ? ctx.gs.table("colony").get(sector.capital) : null;
-  const { jobs, work } = readJobs(ctx, colony);
+  const { jobs, placeholders, work } = readJobs(ctx, colony);
   const { deposits, caps, maxDistricts } = readDeposits(ctx, planet);
   const { districts, zones, zoneSlots } = readDistricts(ctx, colony, caps);
   const designation = colony.str("designation") ?? colony.str("final_designation") ?? "";
@@ -118,6 +118,7 @@ function readColony(
     growthBy,
     groups: readGroups(ctx, colony, work),
     jobs,
+    placeholders,
     districts,
     maxDistricts: Math.round(planet.num("planet_size") + maxDistricts),
     zones,
@@ -184,9 +185,11 @@ export function extractPlanets(gs: Gamestate, opts: PlanetOptions): PlanetExtrac
     for (const k of [...Object.keys(b.income), ...Object.keys(b.expenses)]) name(k);
   for (const r of opts.planets.resources) name(r.key);
   const strategic = opts.planets.resources.filter(isStrategic).map((r) => r.key);
+  const jobs = new Map(planets.flatMap((p) => p.jobs.map((j) => [j.type, j.stratum] as const)));
   const species = readSpecies(
     ctx,
     planets.flatMap((p) => p.groups.map((g) => g.speciesId)),
+    jobs,
   );
   return { planets, resourceNames, strategic, budget, species };
 }

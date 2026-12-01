@@ -68,6 +68,8 @@ Every request, and where it stands. Update the row in the same commit that chang
 | Per species: pops, idle, the planets it lives on and the jobs it works, and what it's mostly doing                                                     | Jobs & species, Rows: Species                |
 | A planet opens onto its jobs and its species as two named lists                                                                                        | Jobs & species, Rows: Planets                |
 | Job efficiency per job (bonus workforce ÷ workforce), recorded                                                                                         | Efficiency column, `readPops.ts`             |
+| What species traits add to each job (their bonus there, the job a species suits best, a job's best-suited worker), from the game's trait files | Traits column, `gamedata/workforce.ts`, `traitFit` |
+| Pops in placeholder jobs (civilian, being assimilated, …) shown under that job, so a species' jobs add up to its pops        | `placeholders` in `readPops.ts` |
 | Job icons from the game                                                                                                                                | `job:<type>` in `gamedata/load.ts`           |
 
 ## Deferred

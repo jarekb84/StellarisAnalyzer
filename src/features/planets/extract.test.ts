@@ -136,6 +136,18 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
     const traits = species.flatMap((x) => x.traits);
     expect(traits.length).toBeGreaterThan(0);
     expect(traits.every((t) => t.name && !t.name.startsWith("trait_"))).toBe(true);
+    // What traits add to jobs, from the install: Industrious miners +15%.
+    expect(game.planets.traitWorkforce?.get("trait_industrious")).toEqual({
+      miner_jobs_bonus_workforce_mult: 0.15,
+    });
+    expect(species.every((x) => x.jobBonus)).toBe(true);
+    console.log(
+      species
+        .filter((x) => Object.keys(x.jobBonus ?? {}).length)
+        .map((x) => `${x.name}: ${JSON.stringify(x.jobBonus)}`)
+        .slice(0, 5)
+        .join(" | "),
+    );
 
     // Indexed for the Jobs & species tab: the empire's totals come out whole.
     let ix = workIndex(planets);
@@ -152,6 +164,12 @@ describe.skipIf(!exists(GAME_DIR) || !save)("extractPlanets on a real save", () 
       planets.reduce((n, p) => n + p.groups.reduce((a, g) => a + g.pops, 0), 0),
     );
     expect(all?.filled).toBe(jobs.reduce((n, j) => n + j.filled, 0));
+    // A species' jobs, placeholders included, account for its pops (some may be in none).
+    for (const [id, pops] of ix.split({}, "species")) {
+      const inJobs = ix.split({ species: id }, "job").reduce((n, [, v]) => n + v, 0);
+      expect(inJobs).toBeLessThanOrEqual(pops + 1);
+      expect(inJobs).toBeGreaterThanOrEqual(pops * 0.9);
+    }
     const telepaths = ix.split({}, "job").find(([job]) => job === "telepath");
     if (telepaths) expect(ix.split({ job: "telepath" }, "planet").length).toBeGreaterThan(0);
   });

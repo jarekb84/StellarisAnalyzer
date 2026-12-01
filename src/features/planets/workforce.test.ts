@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planet } from "./fixture";
-import type { JobRow, PlanetSnapshot, PopGroupRow } from "./types";
-import { AUTOMATED, mainOf, pivotTree, popsSeries, workIndex } from "./workforce";
+import type { JobRow, PlanetSnapshot, PopGroupRow, SpeciesRow } from "./types";
+import { AUTOMATED, mainOf, pivotTree, popsSeries, traitFit, workIndex } from "./workforce";
 
 const group = (speciesId: string, pops: number, idle = 0): PopGroupRow => ({
   speciesId,
@@ -33,6 +33,8 @@ const earth = planet({
     job("miner", 100, 60, { workers: { r: 50 }, automated: 10 }),
     job("telepath", 60, 0, { workers: {} }),
   ],
+  // The 20 idle humans are civilians: a placeholder job, no capacity.
+  placeholders: [{ type: "civilian", name: "Civilian", workers: { h: 20 } }],
 });
 const mars = planet({
   planetId: "B",
@@ -76,6 +78,7 @@ describe("workIndex", () => {
     expect(ix.split({}, "job")).toEqual([
       ["researcher", 300],
       ["miner", 60],
+      ["civilian", 20],
       ["telepath", 0],
     ]);
     expect(ix.split({ job: "miner" }, "species")).toEqual([
@@ -90,11 +93,25 @@ describe("workIndex", () => {
       ["A", 300],
       ["B", 100],
     ]);
-    expect(ix.split({ species: "h" }, "job")).toEqual([["researcher", 250]]);
+    expect(ix.split({ species: "h" }, "job")).toEqual([
+      ["researcher", 250],
+      ["civilian", 20],
+    ]);
     expect(ix.split({ job: "researcher" }, "planet")).toEqual([
       ["A", 200],
       ["B", 100],
     ]);
+  });
+
+  it("counts pops in a placeholder job, without capacity or open jobs", () => {
+    expect(ix.get({ job: "civilian" })).toEqual({
+      pops: 20,
+      idle: null,
+      jobs: 0,
+      filled: 0,
+      bonus: 0,
+    });
+    expect(ix.jobs.get("civilian")?.placeholder).toBe(true);
   });
 
   it("names the biggest part of a slice and its share", () => {
@@ -110,7 +127,7 @@ describe("pivotTree", () => {
     const tree = pivotTree(ix, [["species"], ["job"], ["planet"]]);
     expect(tree.map((n) => n.id)).toEqual(["h", "r"]);
     const human = tree[0];
-    expect(human?.children.map((n) => n.id)).toEqual(["researcher"]);
+    expect(human?.children.map((n) => n.id)).toEqual(["researcher", "civilian"]);
     expect(human?.children[0]?.children.map((n) => [n.id, ix.get(n.filter)?.pops])).toEqual([
       ["A", 150],
       ["B", 100],
@@ -125,7 +142,7 @@ describe("pivotTree", () => {
     ]);
     expect(a?.children[1]?.children.map((n) => n.id)).toEqual(["h", "r"]);
     const keys = new Set(a?.children.flatMap((l) => [l.key, ...l.children.map((n) => n.key)]));
-    expect(keys.size).toBe(2 + 3 + 2);
+    expect(keys.size).toBe(2 + 4 + 2);
   });
 });
 
@@ -152,5 +169,38 @@ describe("snapshots imported before workers were read", () => {
     expect(popsSeries(snaps, { job: "researcher", species: "h" })).toEqual([
       { date: "2301.01.01", value: 150 },
     ]);
+  });
+});
+
+describe("traitFit", () => {
+  const ix = workIndex([earth, mars]);
+  const sp = (id: string, jobBonus: Record<string, number>): SpeciesRow => ({
+    id,
+    name: id,
+    kind: "organic",
+    portrait: "",
+    traits: [],
+    jobBonus,
+  });
+  // Humans are clever (+10% research); robots are built to mine (+15%) and help a bit at research.
+  const species = new Map([
+    ["h", sp("h", { researcher: 0.1 })],
+    ["r", sp("r", { miner: 0.15, researcher: 0.05, farmer: 0.2 })],
+  ]);
+
+  it("gives a species in a job its bonus there", () => {
+    expect(traitFit(ix, species, { species: "r", job: "miner" })?.bonus).toBe(0.15);
+    expect(traitFit(ix, species, { species: "h", job: "miner" })).toBeNull();
+  });
+
+  it("names the job a species suits best, among jobs we have", () => {
+    const fit = traitFit(ix, species, { species: "r" });
+    expect(fit).toMatchObject({ id: "miner", dim: "job", bonus: 0.15 });
+    expect(fit?.all.map(([job]) => job)).toEqual(["miner", "researcher"]);
+  });
+
+  it("names a job's best-suited species among those working it", () => {
+    expect(traitFit(ix, species, { job: "researcher" })).toMatchObject({ id: "h", bonus: 0.1 });
+    expect(traitFit(ix, species, { planet: "A" })).toBeNull();
   });
 });

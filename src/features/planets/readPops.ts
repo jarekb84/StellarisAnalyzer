@@ -2,9 +2,10 @@
 // capacity, and what worked jobs make before modifiers.
 import { localise, renderName } from "@/gamedata/loc";
 import { categoryChain } from "@/gamedata/planets";
+import { traitBonus } from "@/gamedata/workforce";
 import type { PdxNode } from "@/parse/pdx";
 import { type Context, ids, round } from "./readContext";
-import type { JobBaseRow, JobRow, PopGroupRow, SpeciesRow } from "./types";
+import type { JobBaseRow, JobRow, PlaceholderJobRow, PopGroupRow, SpeciesRow } from "./types";
 
 function speciesKind(cls: string | undefined): PopGroupRow["kind"] {
   if (cls === "ROBOT") return "robot";
@@ -67,8 +68,12 @@ export function jobBase(ctx: Context, jobs: JobRow[]): JobBaseRow[] {
   return [...by.values()];
 }
 
-export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work: Occupation } {
+export function readJobs(
+  ctx: Context,
+  colony: PdxNode,
+): { jobs: JobRow[]; placeholders: PlaceholderJobRow[]; work: Occupation } {
   const table = ctx.gs.table("pop_jobs");
+  const placeholders = new Map<string, PlaceholderJobRow>();
   const groups = ctx.gs.table("pop_groups");
   const jobs: JobRow[] = [];
   const work: Occupation = { employed: new Map(), idle: new Map(), placed: new Map() };
@@ -89,10 +94,18 @@ export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work:
       const species = groups.get(group)?.node("key")?.str("species");
       if (species && amount > 0) workers[species] = (workers[species] ?? 0) + Math.round(amount);
     }
-    if (max < 0 || (max === 0 && job.num("workforce") <= 0)) continue;
+    const name = localise(ctx.loc, `job_${type}`).replace(/^job_/, "");
+    if (max < 0) {
+      if (!Object.keys(workers).length) continue;
+      const row = placeholders.get(type) ?? { type, name, workers: {} };
+      for (const [sp, n] of Object.entries(workers)) row.workers[sp] = (row.workers[sp] ?? 0) + n;
+      placeholders.set(type, row);
+      continue;
+    }
+    if (max === 0 && job.num("workforce") <= 0) continue;
     jobs.push({
       type,
-      name: localise(ctx.loc, `job_${type}`).replace(/^job_/, ""),
+      name,
       stratum: ctx.data.jobs.get(type) ?? "",
       filled: Math.max(0, Math.round(job.num("workforce"))),
       max: Math.round(max),
@@ -102,11 +115,34 @@ export function readJobs(ctx: Context, colony: PdxNode): { jobs: JobRow[]; work:
     });
   }
   jobs.sort((a, b) => b.max - a.max);
-  return { jobs, work };
+  return { jobs, placeholders: [...placeholders.values()], work };
 }
 
-/** The species behind some pop groups, with their traits named. */
-export function readSpecies(ctx: Context, speciesIds: Iterable<string>): SpeciesRow[] {
+/** What a species' traits add to each of some jobs (job type → stratum), where they add anything. */
+function jobBonus(
+  ctx: Context,
+  traits: string[],
+  jobs: ReadonlyMap<string, string>,
+): Record<string, number> | undefined {
+  const { traitWorkforce, workforceAliases } = ctx.data;
+  if (!traitWorkforce || !workforceAliases) return undefined;
+  const mods: Record<string, number> = {};
+  for (const t of traits)
+    for (const [k, v] of Object.entries(traitWorkforce.get(t) ?? {})) mods[k] = (mods[k] ?? 0) + v;
+  const out: Record<string, number> = {};
+  for (const [job, stratum] of jobs) {
+    const bonus = round(traitBonus(mods, job, stratum, workforceAliases), 3);
+    if (bonus) out[job] = bonus;
+  }
+  return out;
+}
+
+/** The species behind some pop groups, with their traits named and what they add to our jobs. */
+export function readSpecies(
+  ctx: Context,
+  speciesIds: Iterable<string>,
+  jobs: ReadonlyMap<string, string>,
+): SpeciesRow[] {
   const out: SpeciesRow[] = [];
   for (const id of new Set(speciesIds)) {
     const sp = ctx.species.get(id);
@@ -120,6 +156,11 @@ export function readSpecies(ctx: Context, speciesIds: Iterable<string>): Species
       kind: speciesKind(sp.str("class")),
       portrait: sp.str("portrait") ?? "",
       traits,
+      jobBonus: jobBonus(
+        ctx,
+        traits.map((t) => t.key),
+        jobs,
+      ),
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));

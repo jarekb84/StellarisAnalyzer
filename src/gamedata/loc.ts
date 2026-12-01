@@ -12,11 +12,13 @@ export function parseLocFile(text: string, into: Map<string, string>): void {
   for (const m of text.matchAll(LOC_LINE)) into.set(m[1] as string, m[2] as string);
 }
 
-function clean(text: string): string {
-  return text.replace(COLOR, "").replace(ICON, "").replaceAll("\\n", " ").trim();
+function clean(text: string, trim = true): string {
+  const out = text.replace(COLOR, "").replace(ICON, "").replaceAll("\\n", " ");
+  return trim ? out.trim() : out;
 }
 
-export function localise(loc: Loc, key: string, depth = 0): string {
+/** A key's text. `trim: false` keeps edge spaces, as in a name part ("High_" → "High "). */
+export function localise(loc: Loc, key: string, depth = 0, trim = true): string {
   let text = loc.get(key);
   if (text === undefined) {
     // Leveled keys like trait_ruler_charismatic_2 share the base key's name.
@@ -26,29 +28,36 @@ export function localise(loc: Loc, key: string, depth = 0): string {
     text = baseText;
   }
   if (depth < 3) text = text.replace(REF, (_, ref: string) => localise(loc, ref, depth + 1));
-  return clean(text);
+  return clean(text, trim);
 }
 
-/** Render a save-file name block: `{ key=... literal=yes variables={ { key= value={...} } } }`. */
-export function renderName(loc: Loc, value: PdxValue | undefined): string {
+/**
+ * Render a save-file name block: `{ key=... literal=yes variables={ { key= value={...} } } }`.
+ * A `part` (a variable filling a template) keeps its edge spaces: "High " + "Pithok".
+ */
+export function renderName(loc: Loc, value: PdxValue | undefined, part = false): string {
   if (value === undefined) return "?";
-  if (typeof value === "string") return localise(loc, value);
+  if (typeof value === "string") return localise(loc, value, 0, !part);
   const key = value.str("key") ?? "";
   if (value.str("literal") === "yes") return key;
   const variables = new Map<string, string>();
   for (const entry of value.node("variables")?.nodes() ?? []) {
     const name = entry.str("key");
-    if (name !== undefined) variables.set(name, renderName(loc, entry.get("value")));
+    if (name !== undefined) variables.set(name, renderName(loc, entry.get("value"), true));
   }
   // A key can be its own template: a species named `$affix$$base$` with affix "Ultra-".
   const template = loc.get(key) ?? (HAS_REF.test(key) ? key : undefined);
   if (key.startsWith("%") || template === undefined) {
-    if (variables.size) return [...variables.values()].filter((v) => v && v !== "?").join(" ");
-    return localise(loc, key);
+    if (variables.size)
+      return [...variables.values()]
+        .map((v) => v.trim())
+        .filter((v) => v && v !== "?")
+        .join(" ");
+    return localise(loc, key, 0, !part);
   }
   let text = template;
   for (const [name, v] of variables)
     text = text.replaceAll(`$${name}$`, v).replaceAll(`[${name}]`, v);
   text = text.replace(REF, (_, ref: string) => localise(loc, ref));
-  return clean(text) || "?";
+  return clean(text, !part) || "?";
 }
